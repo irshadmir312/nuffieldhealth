@@ -313,3 +313,67 @@ Stage Summary:
 - Zero lint errors, zero browser console errors
 - All features verified via agent-browser + VLM visual QA on desktop and mobile viewports
 - Dark mode fully supported for all new components
+---
+Task ID: 9
+Agent: Main Agent (Round 5 - Cron Review)
+Task: Comprehensive QA, styling polish, and new feature development
+
+Work Log:
+- QA via agent-browser: desktop (1920x1080) + mobile (iPhone 14) viewports
+- Zero console errors, zero runtime errors on both viewports
+- Zero lint errors (`bun run lint`)
+- DOM verification of all new features via `agent-browser eval`:
+  - 6 KPI cards: 3 kpi-positive, 1 kpi-negative, 2 default ✅
+  - 6 key-figure inline highlights ✅
+  - 9 text-yoy-positive, 3 text-yoy-neutral table cells ✅
+  - 4 rec-letter-badge (A, B, C, D) ✅
+  - 2 review-card (1 positive, 1 mixed) with review-stars ✅
+  - 3 things-number enhanced badges ✅
+  - 6 enlarge-hint on figures ✅
+  - 1 sidebar-panel ✅
+  - 8 section-complete-dot ✅
+  - 1 mobile-facts-strip with 6 chips ✅
+  - 1 sidebar-shortcuts-card ✅
+  - 2 Zap SVG icons in trigger boxes ✅
+
+CSS Enhancements (17 new style blocks, +484 lines to globals.css):
+1. `.sidebar-panel` — gradient background, right border, subtle shadow for visual depth
+2. `.kpi-card.kpi-positive` / `.kpi-card.kpi-negative` — green/red gradient variants
+3. `.section-heading::before` — gold accent bar above section headings
+4. `.review-card` / `.review-positive::after` / `.review-mixed::after` — decorative quote marks, larger stars, sentiment badges
+5. `.text-yoy-positive` / `.text-yoy-negative` / `.text-yoy-neutral` — conditional table formatting
+6. `.section-alt-bg` — alternating section backgrounds (light blue-gray)
+7. `.sidebar-shortcuts-card` — bordered card for keyboard shortcuts
+8. `.figure-container .enlarge-hint` — "Click to enlarge" hint on hover
+9. `.key-figure` — inline stat highlight badges with border
+10. `.rec-letter-badge` — large gradient letter badges (A/B/C/D) for recommendations
+11. `.things-number` — enhanced number badges with border ring
+12. `.reading-compact` — compact reading mode overrides
+13. `.section-complete-dot` — green dot in sidebar showing section progress
+14. `.report-table tr.row-max/min` — max/min row left-border highlight
+15. `.mobile-facts-strip` / `.mobile-facts-chip` — horizontal scroll pill strip
+16. `.data-tooltip` — pure CSS tooltip via data-attribute
+17. `.trigger-box::before` — decorative ⚡ lightning icon
+
+Features Added:
+1. **Reading Mode Toggle** (Layout icon in header): Switches between Comfortable and Compact modes. Compact reduces paragraph spacing, margins, KPI card sizes, and callout padding. Toggles `reading-compact` class on body.
+2. **Section Completion Tracking**: Green dots appear in sidebar nav when a section is scrolled past (bottom < 200px from viewport top). Tracks completed sections in state.
+3. **Mobile Key Facts Strip**: Horizontal scrolling pill strip below cover section (hidden on desktop via `lg:hidden`). Shows 6 key facts as rounded chips with icons (35 hospitals, 110 fitness centres, 18,566 employees, Charity no., £1.48bn income, +33.5% EBITDA).
+4. **KPI Card Color Coding**: Income, Social Value, and EBITDA Growth cards use green gradient (`kpi-positive`). Deficit card uses red gradient (`kpi-negative`). EBITDA and Employees stay default navy.
+5. **Key-Figure Inline Highlights**: Important stats (£1.48bn, ~£123m, £58.8m, £13.79bn, 7.7m, 7.22m) wrapped in styled `.key-figure` badges with accent border and subtle background. Deficit figure gets red-tinted variant.
+6. **YoY Table Conditional Formatting**: Divisional table YoY columns now show green text for positive growth values and gray for neutral ("—") values.
+7. **Recommendation Letter Badges**: Sub-section headings (A/B/C/D) now have large gradient letter badges (`.rec-letter-badge`) with hover scale effect.
+8. **Trigger Box Zap Icons**: "Trigger to change course" boxes now include a Zap ⚡ icon from lucide-react with gold coloring.
+9. **Enhanced Review Cards**: Trustpilot quotes now use `.review-card` class with decorative " quote marks (via ::before pseudo-element), larger star ratings (`.review-stars` at 16px), and automatic Positive/Mixed sentiment badges (via ::after pseudo-element).
+10. **Enhanced "Three Things" Badges**: Number badges upgraded from 28px inline to 32px `.things-number` class with gradient background, bold font, and a subtle border ring (via ::after).
+11. **Figure Enlarge Hints**: All 6 chart figures now show a "Click to enlarge" hint text on hover (bottom-right, fades in).
+12. **Alternating Section Backgrounds**: Corporate Context and Key Issues sections wrapped in `.section-alt-bg` for visual rhythm (light blue-gray rounded container).
+13. **Sidebar Visual Separation**: Sidebar now uses `.sidebar-panel` class with gradient background, right border, and shadow.
+14. **Sidebar Shortcuts Card**: Keyboard shortcuts section wrapped in `.sidebar-shortcuts-card` bordered container.
+15. **Dark Mode Support**: All new CSS classes include full dark mode variants.
+
+Stage Summary:
+- 15 new features, 17 CSS style blocks, 484 lines of new CSS
+- Zero lint errors, zero browser console errors
+- All features verified via DOM inspection on desktop viewport
+- All features verified rendering on mobile viewport (iPhone 14)

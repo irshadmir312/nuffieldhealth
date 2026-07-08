@@ -10,7 +10,7 @@ import {
   Link2, Check, ChevronRight, Clock, CalendarDays, Scale,
   ArrowRight, Eye, Type, Minus, Plus, RotateCcw, ChevronsUpDown,
   Search, ArrowDownUp, ArrowLeft, ChevronUp, ChevronDown,
-  Copy, Trophy, PoundSterling, Handshake, Gem,
+  Copy, Trophy, PoundSterling, Handshake, Gem, Zap, Layout,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -222,6 +222,7 @@ function ZoomableFigure({ src, alt, caption }: { src: string; alt: string; capti
   const [open, setOpen] = useState(false);
   return (<>
     <div className="figure-container group cursor-pointer" onClick={() => setOpen(true)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") setOpen(true); }}>
+      <span className="enlarge-hint">Click to enlarge</span>
       <div className="relative overflow-hidden rounded-md">
         <img src={src} alt={alt} loading="lazy" className="w-full h-auto rounded-md transition-transform duration-300 group-hover:scale-[1.02]" />
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300 flex items-center justify-center">
@@ -412,6 +413,8 @@ export default function ReportPage() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchKey, setSearchKey] = useState(0);
   const [navPulseId, setNavPulseId] = useState<string | null>(null);
+  const [readingMode, setReadingMode] = useState<"comfortable" | "compact">("comfortable");
+  const [completedSections, setCompletedSections] = useState<Set<string>>(new Set());
   const mainRef = useRef<HTMLDivElement>(null);
 
   /* Sortable financial table */
@@ -421,6 +424,7 @@ export default function ReportPage() {
 
   useEffect(() => { document.documentElement.classList.toggle("dark", darkMode); }, [darkMode]);
   useEffect(() => { document.documentElement.style.fontSize = `${fontSize}%`; }, [fontSize]);
+  useEffect(() => { document.body.classList.toggle("reading-compact", readingMode === "compact"); return () => document.body.classList.remove("reading-compact"); }, [readingMode]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -432,6 +436,12 @@ export default function ReportPage() {
       const sections = NAV_ITEMS.map((item) => ({ id: item.id, el: document.getElementById(item.id) }));
       const current = sections.find((s) => { if (!s.el) return false; const r = s.el.getBoundingClientRect(); return r.top <= 100 && r.bottom > 100; });
       if (current) setActiveSection(current.id);
+      /* Track completed sections (scrolled past) */
+      setCompletedSections((prev) => {
+        const next = new Set(prev);
+        sections.forEach((s) => { if (s.el && s.el.getBoundingClientRect().bottom < 200) next.add(s.id); });
+        return next;
+      });
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -505,6 +515,12 @@ export default function ReportPage() {
                   <button onClick={() => setFontSize((p) => Math.min(120, p + 5))} className={`p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors ${fontSize >= 120 ? "opacity-30 cursor-not-allowed" : "text-[#6E7682] dark:text-gray-400"}`} disabled={fontSize >= 120} aria-label="Increase font size"><Plus className="h-3 w-3" /></button>
                 </div>
               </TooltipTrigger><TooltipContent><p>Text size: {fontSize}%</p></TooltipContent></Tooltip>
+              {/* Reading mode toggle */}
+              <Tooltip><TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" onClick={() => setReadingMode((m) => m === "comfortable" ? "compact" : "comfortable")} className="hidden lg:inline-flex h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800" aria-label="Toggle reading mode">
+                  {readingMode === "compact" ? <Type className="h-4 w-4" /> : <Layout className="h-4 w-4" />}
+                </Button>
+              </TooltipTrigger><TooltipContent><p>{readingMode === "compact" ? "Compact mode" : "Comfortable mode"}</p></TooltipContent></Tooltip>
               {/* Section nav buttons */}
               <Tooltip><TooltipTrigger asChild>
                 <Button variant="ghost" size="icon" onClick={goToPrevSection} disabled={activeIdx <= 0} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800 disabled:opacity-30">
@@ -556,7 +572,7 @@ export default function ReportPage() {
       <div className="flex-1 flex pt-[68px]">
         {/* ── SIDEBAR ── */}
         <aside className="hidden lg:block w-64 flex-shrink-0 no-print">
-          <div className="sticky top-[68px] h-[calc(100vh-68px)] overflow-y-auto custom-scrollbar py-6 px-4">
+          <div className="sidebar-panel sticky top-[68px] h-[calc(100vh-68px)] overflow-y-auto custom-scrollbar py-6 px-4">
             <div className="mb-5">
               <div className="flex items-center justify-between text-[10px] font-medium text-[#6E7682] dark:text-gray-500 mb-1.5">
                 <span>Reading Progress</span><span>{Math.round(progress)}%</span>
@@ -576,6 +592,7 @@ export default function ReportPage() {
                     <button onClick={() => scrollToSection(item.id)} className={`flex-1 text-left px-3 py-2.5 text-[13px] rounded-md flex items-center gap-3 transition-all duration-200 ${isActive ? "nav-link-active bg-[#E9F1F7] dark:bg-gray-800 font-semibold border-l-4 border-[#002D72]" : "text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-gray-50 dark:hover:bg-gray-800/50 border-l-4 border-transparent"} ${navPulseId === item.id ? "nav-pulse" : ""}`}>
                       <item.icon className={`h-3.5 w-3.5 flex-shrink-0 ${isActive ? "text-[#002D72] dark:text-[#4DA3D4]" : ""}`} /><span>{item.label}</span>
                     </button>
+                    <div className={`section-complete-dot ${completedSections.has(item.id) ? "visible" : ""}`} />
                     <button onClick={() => toggleBookmark(item.id)} className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity ${bm ? "!opacity-100 text-[#C49628]" : "text-gray-400 hover:text-[#C49628]"}`} aria-label={bm ? "Remove bookmark" : "Bookmark section"}>
                       {bm ? <BookmarkCheck className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
                     </button>
@@ -607,10 +624,10 @@ export default function ReportPage() {
             {/* Keyboard shortcuts help */}
             <div className="px-3">
               <p className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase mb-3">Shortcuts</p>
-              <div className="space-y-2 text-[10px] text-[#6E7682] dark:text-gray-500">
+              <div className="sidebar-shortcuts-card space-y-2 text-[10px] text-[#6E7682] dark:text-gray-500">
                 <div className="flex items-center justify-between"><span>Search</span><span className="kbd">⌘K</span></div>
-                <div className="flex items-center justify-between"><span>Prev section</span><span className="kbd">↑</span></div>
-                <div className="flex items-center justify-between"><span>Next section</span><span className="kbd">↓</span></div>
+                <div className="flex items-center justify-between"><span>Prev / Next</span><div className="flex gap-0.5"><span className="kbd">↑</span><span className="kbd">↓</span></div></div>
+                <div className="flex items-center justify-between"><span>Reading mode</span><span className="kbd">Layout</span></div>
               </div>
             </div>
           </div>
@@ -663,6 +680,16 @@ export default function ReportPage() {
                 <ZoomableFigure src="/charts/cover_revenue_socialvalue_dual.png" alt="Income vs. Social Value, 2016–2025" caption={<><strong>Figure A.</strong> Group income (£m, bars) vs. social value (£m, line), 2016–2025. Social value measurement began in 2020.</>} />
 
                 <p className="text-center text-[11px] text-[#6E7682] dark:text-gray-500 mt-6 max-w-2xl mx-auto leading-relaxed">All figures traceable to named public sources (annual reports, Charity Commission, trade press, market research). Data current to July 2026.</p>
+
+                {/* Mobile key facts strip */}
+                <div className="lg:hidden mt-6 -mx-4 sm:-mx-8 mobile-facts-strip">
+                  {[{ icon: Hospital, text: "35 hospitals", c: "#002D72" }, { icon: Dumbbell, text: "110 fitness centres", c: "#0078AA" }, { icon: Users, text: "18,566 employees", c: "#002D72" }, { icon: HeartPulse, text: "Charity no. 205533", c: "#0078AA" }, { icon: TrendingUp, text: "£1.48bn income", c: "#008250" }, { icon: Activity, text: "+33.5% EBITDA", c: "#008250" }].map((item) => (
+                    <div key={item.text} className="mobile-facts-chip">
+                      <item.icon className="h-3.5 w-3.5" style={{ color: item.c }} />
+                      <span>{item.text}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </section>
 
@@ -675,14 +702,14 @@ export default function ReportPage() {
                 </button>
               </div>
 
-              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">Nuffield Health enters 2026 as the UK&apos;s largest healthcare charity and its largest charity by income, but with a paradox at its core: <strong>record trading strength</strong> alongside a <strong>persistent accounting deficit</strong>. In 2025 group income reached <strong>£1.48bn</strong> and adjusted EBITDA hit a record of roughly <strong>£123m</strong> (up 33.5%), yet the charity still reported a post-tax deficit of <strong>£58.8m</strong> — the bulk of which (approximately £27m) was a non-cash fair-value accounting adjustment, leaving an underlying deficit of about £31.4m, a modest improvement on 2024.</p>
+              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">Nuffield Health enters 2026 as the UK&apos;s largest healthcare charity and its largest charity by income, but with a paradox at its core: <strong>record trading strength</strong> alongside a <strong>persistent accounting deficit</strong>. In 2025 group income reached <span className="key-figure">£1.48bn</span> and adjusted EBITDA hit a record of roughly <span className="key-figure">~£123m</span> (up 33.5%), yet the charity still reported a post-tax deficit of <span className="key-figure" style={{ borderColor: "rgba(190,60,60,0.2)", background: "linear-gradient(135deg, rgba(190,60,60,0.06) 0%, rgba(190,60,60,0.03) 100%)" }}>£58.8m</span> — the bulk of which (approximately £27m) was a non-cash fair-value accounting adjustment, leaving an underlying deficit of about £31.4m, a modest improvement on 2024.</p>
 
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-6">Over the decade, income nearly doubled from £840m (2016) to £1.48bn (2025), driven overwhelmingly by the <strong>hospitals division</strong>, which now generates roughly 70% of income and rides record NHS waiting lists that have pushed patients toward private medical insurance (PMI) and self-pay.</p>
 
               {/* KPI Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
-                {[{ v: "£1.48bn", l: "Group Income (2025)", icon: TrendingUp }, { v: "~£123m", l: "Adjusted EBITDA (Record)", icon: BarChart3 }, { v: "£166m", l: "Social Value Created", icon: HeartPulse }, { v: "(£58.8m)", l: "Post-Tax Deficit", icon: TrendingDown }, { v: "+33.5%", l: "EBITDA Growth YoY", icon: Activity }, { v: "18,566", l: "Avg. Employees", icon: Users }].map((kpi) => (
-                  <div key={kpi.l} className="kpi-card group hover:scale-[1.02] transition-transform duration-200">
+                {[{ v: "£1.48bn", l: "Group Income (2025)", icon: TrendingUp, variant: "kpi-positive" }, { v: "~£123m", l: "Adjusted EBITDA (Record)", icon: BarChart3, variant: "" }, { v: "£166m", l: "Social Value Created", icon: HeartPulse, variant: "kpi-positive" }, { v: "(£58.8m)", l: "Post-Tax Deficit", icon: TrendingDown, variant: "kpi-negative" }, { v: "+33.5%", l: "EBITDA Growth YoY", icon: Activity, variant: "kpi-positive" }, { v: "18,566", l: "Avg. Employees", icon: Users, variant: "" }].map((kpi) => (
+                  <div key={kpi.l} className={`kpi-card group hover:scale-[1.02] transition-transform duration-200 ${kpi.variant}`}>
                     <div className="kpi-shine" />
                     <kpi.icon className="h-4 w-4 mb-1.5 opacity-60 group-hover:opacity-100 transition-opacity" />
                     <div className="kpi-value">{kpi.v}</div>
@@ -718,8 +745,8 @@ export default function ReportPage() {
                     { n: 2, title: "Fitness is the soft spot.", text: "The division grew only £12.3m in 2025 versus hospitals' £34.6m, and carries the reputational risk (documented equipment/maintenance complaints)." },
                     { n: 3, title: "The market tailwind is real but shifting.", text: "NHS waiting lists remain ~7.2m; private acute healthcare is a £13.8bn market growing ~7% pa. But self-pay has plateaued and NHS commissioning is tightening." },
                   ].map((item) => (
-                    <div key={item.n} className="flex gap-3 bg-gray-50 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 rounded-lg p-3.5">
-                      <div className="flex-shrink-0 w-7 h-7 rounded-lg bg-gradient-to-br from-[#002D72] to-[#0078AA] text-white text-xs font-bold flex items-center justify-center">{item.n}</div>
+                    <div key={item.n} className="flex gap-3 bg-gray-50 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 rounded-xl p-4 hover:shadow-sm transition-shadow">
+                      <div className="things-number">{item.n}</div>
                       <div>
                         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{item.title}</p>
                         <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-0.5">{item.text}</p>
@@ -734,12 +761,12 @@ export default function ReportPage() {
                 <p className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4] mb-3">What members say:</p>
                 <div className="grid sm:grid-cols-2 gap-3">
                   {[
-                    { stars: "★★★★☆", text: "Good facilities and helpful staff. The gym is well-equipped and the pool area is clean.", badge: "Positive" },
-                    { stars: "★★★☆☆", text: "Decent gym but equipment is showing its age. Several machines have been out of order for weeks.", badge: "Mixed" },
+                    { stars: "★★★★☆", text: "Good facilities and helpful staff. The gym is well-equipped and the pool area is clean.", type: "Positive" },
+                    { stars: "★★★☆☆", text: "Decent gym but equipment is showing its age. Several machines have been out of order for weeks.", type: "Mixed" },
                   ].map((q, i) => (
-                    <div key={i} className={`p-3.5 rounded-lg border-l-[3px] ${q.badge === "Positive" ? "border-[#008250] bg-[#008250]/5 dark:bg-[#008250]/10" : "border-[#C49628] bg-[#C49628]/5 dark:bg-[#C49628]/10"}`}>
-                      <p className="text-[11px] text-[#C49628] mb-1">{q.stars}</p>
-                      <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed italic">&ldquo;{q.text}&rdquo;</p>
+                    <div key={i} className={`review-card border-l-[3px] ${q.type === "Positive" ? "review-positive border-[#008250] bg-[#008250]/[0.03] dark:bg-[#008250]/[0.06]" : "review-mixed border-[#C49628] bg-[#C49628]/[0.03] dark:bg-[#C49628]/[0.06]"}`}>
+                      <p className="review-stars mb-2">{q.stars}</p>
+                      <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed italic">&ldquo;{q.text}&rdquo;</p>
                     </div>
                   ))}
                 </div>
@@ -756,6 +783,7 @@ export default function ReportPage() {
 
             {/* ══════ CORPORATE CONTEXT ══════ */}
             <AnimatedSection id="corporate-context" className="mb-14">
+              <div className="section-alt-bg">
               <h2 className="section-heading">1. Corporate Context</h2>
               <h3 className="subsection-heading">1.1 Leadership and Recent Structural Moves</h3>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">Nuffield Health is the UK&apos;s largest healthcare charity, operating 35 private hospitals and ~110 fitness &amp; wellbeing centres. Founded in 1957 by Lord Nuffield, it became a charitable company limited by guarantee. The charity has undergone significant structural and leadership changes over the past decade:</p>
@@ -785,6 +813,7 @@ export default function ReportPage() {
               <div className="callout-box dark:bg-[#002D72]/10 dark:border-l-[#0078AA]">
                 <p className="callout-title dark:text-[#4DA3D4]"><Building2 className="inline h-4 w-4 mr-1.5 -mt-0.5" />Scale</p>
                 <p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">Nuffield Health operates in <strong>every UK region</strong>, employs ~18,566 people (2025) and serves over <strong>740,000 fitness members</strong>. Hospital revenue exceeds £1bn and the charity reports &ldquo;100% of hospitals rated Good or Outstanding by CQC&rdquo; (2022 figure).</p>
+              </div>
               </div>
             </AnimatedSection>
 
@@ -864,8 +893,8 @@ export default function ReportPage() {
                         <td className="font-semibold text-[#002D72] dark:text-[#4DA3D4]">{row.year}</td>
                         <td className="num font-medium">{row.hospitals.startsWith("+") ? row.hospitals : `£${row.hospitals}m`}</td>
                         <td className="num">{row.fitness === "n/d" ? "n/d" : `£${row.fitness}m`}</td>
-                        <td className="num text-sm">{row.yoyHosp}</td>
-                        <td className="num text-sm">{row.yoyFit}</td>
+                        <td className={`num text-sm ${row.yoyHosp.startsWith("+") ? "text-yoy-positive" : row.yoyHosp.startsWith("−") || row.yoyHosp.startsWith("-") ? "text-yoy-negative" : row.yoyHosp === "—" ? "text-yoy-neutral" : ""}`}>{row.yoyHosp}</td>
+                        <td className={`num text-sm ${row.yoyFit === "—" ? "text-yoy-neutral" : row.yoyFit.startsWith("+") ? "text-yoy-positive" : ""}`}>{row.yoyFit}</td>
                         <td className="text-xs text-gray-600 dark:text-gray-400">{row.comment}</td>
                       </tr>
                     ))}
@@ -887,6 +916,7 @@ export default function ReportPage() {
 
             {/* ══════ KEY ISSUES (COLLAPSIBLE) ══════ */}
             <AnimatedSection id="real-issues" className="mb-14">
+              <div className="section-alt-bg">
               <div className="flex items-center justify-between mb-1">
                 <h2 className="section-heading mb-0 pb-2 flex-1">3. The Real Issues — Evidence-Based</h2>
                 <TooltipProvider>
@@ -903,6 +933,7 @@ export default function ReportPage() {
                   {issue.content}
                 </CollapsibleSection>
               ))}
+              </div>
             </AnimatedSection>
 
             <div className="flex items-center gap-4 my-10 no-print section-divider">
@@ -915,7 +946,7 @@ export default function ReportPage() {
             <AnimatedSection id="market-outlook" className="mb-14">
               <h2 className="section-heading">4. Market Outlook to 2030</h2>
               <h3 className="subsection-heading">4.1 UK Private Acute Healthcare: Growth Cooling, Mix Shifting</h3>
-              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">LaingBuisson&apos;s 10th-edition <em>Private Acute Healthcare UK Market Report</em> values the total UK market at <strong>£13.79bn in 2024</strong>, with growth having &ldquo;fallen back to 6.9% in 2024 (4.2% in real terms)&rdquo; after three years of 9.8–13.7% growth. Independent acute hospitals were £7.2bn, clinics £5.73bn, and NHS Private Patient Units £852m (+13.4% real).</p>
+              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">LaingBuisson&apos;s 10th-edition <em>Private Acute Healthcare UK Market Report</em> values the total UK market at <span className="key-figure">£13.79bn</span> in 2024, with growth having &ldquo;fallen back to 6.9% in 2024 (4.2% in real terms)&rdquo; after three years of 9.8–13.7% growth. Independent acute hospitals were £7.2bn, clinics £5.73bn, and NHS Private Patient Units £852m (+13.4% real).</p>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">Critically, <strong>self-pay has plateaued</strong> (growth &lt; 0.1% in 2024) as consumers cut discretionary spend — wider economic uncertainty, not improved NHS access, is the cause. PMI covered 6.5m people in 2024 with £4bn of claims (+13%). One external forecast models the UK private healthcare market growing at <strong>~3.4% CAGR to 2033</strong>; treat as a projection.</p>
               <div className="callout-box dark:bg-[#002D72]/10 dark:border-l-[#0078AA]">
                 <p className="callout-title dark:text-[#4DA3D4]"><TrendingUp className="inline h-4 w-4 mr-1.5 -mt-0.5" />Interpretation for Nuffield</p>
@@ -923,7 +954,7 @@ export default function ReportPage() {
               </div>
 
               <h3 className="subsection-heading">4.2 NHS Waiting Lists: High, but Falling</h3>
-              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">The waiting list peaked at <strong>7.7m (Sept 2023)</strong>, fell to 7.29m by end-2025, and by <strong>April 2026 stood at 7.22m cases</strong> (~6.11m individual patients). NHS England reports that in March 2026, <strong>65.3% of patients were within the 18-week standard</strong> — &ldquo;the largest year-on-year reduction in 16 years&rdquo; — but still far from the <strong>92% constitutional standard the government has pledged to restore by March 2029</strong>.</p>
+              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">The waiting list peaked at <span className="key-figure">7.7m</span> (Sept 2023), fell to 7.29m by end-2025, and by <strong>April 2026 stood at <span className="key-figure">7.22m</span> cases</strong> (~6.11m individual patients). NHS England reports that in March 2026, <strong>65.3% of patients were within the 18-week standard</strong> — &ldquo;the largest year-on-year reduction in 16 years&rdquo; — but still far from the <strong>92% constitutional standard the government has pledged to restore by March 2029</strong>.</p>
               <ZoomableFigure src="/charts/nhs_waitinglist_trajectory.png" alt="NHS Waiting List Trajectory" caption={<><strong>Figure 5.</strong> NHS England RTT waiting list trajectory (left axis, millions of cases) and % within 18-week standard (right axis). Dashed gold line: 92% constitutional target pledged by March 2029.</>} />
 
               <h3 className="subsection-heading">4.3 UK Fitness: Record Highs, Value-Led Growth</h3>
@@ -941,30 +972,30 @@ export default function ReportPage() {
             <AnimatedSection id="recommendations" className="mb-14">
               <h2 className="section-heading">5. Recommendations (as of July 2026)</h2>
 
-              <h3 className="subsection-heading">A. Commercial / Trading (Hospitals)</h3>
+              <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">A</span> Commercial / Trading (Hospitals)</h3>
               <div className="space-y-2.5 mb-3 ml-2">
                 {[<><strong>Rebalance payor mix toward PMI and higher-acuity private work</strong> as self-pay cools and NHS commissioning tightens. Benchmark pricing/acuity optimisation against Spire&apos;s margin discipline (17.8% hospitals EBITDA margin).</>, <><strong>Hedge NHS-commissioning volatility.</strong> Assume a Spire-style NHS revenue shock scenario (~25% Q1 dips) in 2026 budgeting; diversify across ICBs and lean into community diagnostic centre and Patient Choice channels where funded.</>, <><strong>Capture displaced waiting-list demand</strong> in the longest-wait specialties (orthopaedics, ophthalmology) where the independent sector already dominates NHS-funded activity.</>].map((text, i) => (
                   <div key={i} className="flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
                 ))}
               </div>
-              <div className="trigger-box text-xs text-[#6E7682] dark:text-gray-400 border-l-2 border-[#C49628] pl-3 py-1.5 bg-[#FDF5E6] dark:bg-[#C49628]/10 rounded-r-md mb-6"><strong className="text-[#C49628]">Trigger to change course:</strong> if PMI claims growth falls below ~5% or self-pay declines year-on-year for two consecutive quarters, accelerate NHS-funded and corporate/occupational-health channels.</div>
+              <div className="trigger-box text-xs text-[#6E7682] dark:text-gray-400 border-l-2 border-[#C49628] pl-3 py-1.5 pr-8 bg-[#FDF5E6] dark:bg-[#C49628]/10 rounded-r-md mb-6"><Zap className="inline h-3 w-3 mr-1 text-[#C49628]" /><strong className="text-[#C49628]">Trigger to change course:</strong> if PMI claims growth falls below ~5% or self-pay declines year-on-year for two consecutive quarters, accelerate NHS-funded and corporate/occupational-health channels.</div>
 
-              <h3 className="subsection-heading">B. Fitness &amp; Wellbeing (The Fix-It Priority)</h3>
+              <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">B</span> Fitness &amp; Wellbeing (The Fix-It Priority)</h3>
               <div className="space-y-2.5 mb-3 ml-2">
                 {[<><strong>Fund a systematic, published multi-year equipment-refresh cycle</strong> (target: no cardio/resistance asset beyond ~7 years of commercial life). The Crawley refit is the template — scale it.</>, <><strong>Tighten maintenance SLAs</strong> with transparent local reporting; &ldquo;out-of-order for months&rdquo; is the single most cited churn driver.</>, <><strong>Protect the price premium with proof.</strong> Bundle connected-health value (physiotherapy, GP, health assessments, Joint Pain Programme) into membership tiers so the premium is justified by outcomes, not brand alone.</>, <><strong>Simplify cancellation and be transparent on price rises</strong> to remove a recurring reputational irritant.</>].map((text, i) => (
                   <div key={i} className="flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
                 ))}
               </div>
-              <div className="trigger-box text-xs text-[#6E7682] dark:text-gray-400 border-l-2 border-[#C49628] pl-3 py-1.5 bg-[#FDF5E6] dark:bg-[#C49628]/10 rounded-r-md mb-6"><strong className="text-[#C49628]">Trigger to change course:</strong> if fitness net member growth or Trustpilot fitness sentiment deteriorates, prioritise capex reallocation from expansion to estate renewal.</div>
+              <div className="trigger-box text-xs text-[#6E7682] dark:text-gray-400 border-l-2 border-[#C49628] pl-3 py-1.5 pr-8 bg-[#FDF5E6] dark:bg-[#C49628]/10 rounded-r-md mb-6"><Zap className="inline h-3 w-3 mr-1 text-[#C49628]" /><strong className="text-[#C49628]">Trigger to change course:</strong> if fitness net member growth or Trustpilot fitness sentiment deteriorates, prioritise capex reallocation from expansion to estate renewal.</div>
 
-              <h3 className="subsection-heading">C. Connected Health &amp; Digital/BI</h3>
+              <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">C</span> Connected Health &amp; Digital/BI</h3>
               <div className="space-y-2.5 mb-3 ml-2">
                 {[<><strong>Weaponise the connected model</strong> — hospital + gym + clinic + workplace is the one thing PureGym, David Lloyd, Spire or Circle cannot each replicate. Make prevention-to-treatment referral pathways the core brand narrative.</>, <><strong>Extend interoperability</strong> beyond the Bupa booking integration; invest in member/patient data unification and BI maturity to drive retention analytics and payor-mix optimisation.</>].map((text, i) => (
                   <div key={i} className="flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
                 ))}
               </div>
 
-              <h3 className="subsection-heading">D. Estate Rationalisation</h3>
+              <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">D</span> Estate Rationalisation</h3>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300">Continue disciplined pruning (Merton Abbey, St Bartholomew&apos;s) where sites are sub-scale or strategically misaligned, redeploying capital into estate renewal and connected-health capacity.</p>
             </AnimatedSection>
 
