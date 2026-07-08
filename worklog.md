@@ -169,3 +169,83 @@ Stage Summary:
 - 4 new features, 3 styling enhancements
 - Zero lint errors, zero browser errors
 - All features verified via agent-browser on desktop and mobile
+
+---
+Task ID: 7
+Agent: webDevReview (Round 3)
+Task: Critical bug fix, styling enhancements, and major new features
+
+Work Log:
+- QA via agent-browser: desktop (1920x1080) + mobile (iPhone 14)
+- Discovered 500 error caused by missing `</p>` closing tag in TooltipContent on line 639
+- Fixed the parsing error: `<p>{...}</TooltipContent>` → `<p>{...}</p></TooltipContent>`
+- After fix: zero console errors, zero runtime errors, 200 status confirmed
+
+Bug Fixed:
+- Missing `</p>` closing tag in Issues section "Collapse All" tooltip (line 639). The `<p>` element was opened inside `<TooltipContent>` but never closed before the closing tag, causing JSX parse failure and a 500 server error. This was a regression from Round 2 that went undetected because the dev server HMR cached the old error.
+
+New Features Added:
+1. **Search in Report (Ctrl+K / ⌘K)**: Full-text search overlay with:
+   - Search button (magnifying glass icon) in header toolbar
+   - Command+K / Ctrl+K keyboard shortcut to toggle
+   - Real-time search results as you type (min 2 chars)
+   - Results show section name, icon, and contextual snippet
+   - Click result to navigate and auto-close overlay
+   - ESC key to close
+   - Backdrop blur overlay with scale-in animation
+   - Result count footer with keyboard navigation hints
+   - Key-based remount pattern to reset query on each open (avoids lint issue)
+
+2. **Table Sorting**: Click column headers in both data tables to sort:
+   - Financial timeline table: sortable by Year, Income, EBITDA, Social Value
+   - Divisional revenue table: sortable by Year
+   - Visual sort indicators (▲▼ arrows) on sortable headers
+   - Active sort state highlighted with cyan accent color
+   - 3-state toggle: ascending → descending → original order
+   - `useSortableTable` custom hook for clean, reusable sorting logic
+   - Hover state on sortable headers for discoverability
+
+3. **Section Navigation (▲▼)**: Chevron Up / Down buttons in header:
+   - Navigate to previous/next section with smooth scrolling
+   - Disabled state when at first/last section
+   - Visible on all viewports (desktop + mobile)
+
+4. **Keyboard Shortcuts Panel**: New "Shortcuts" section in sidebar:
+   - Shows ⌘K for Search, ↑ for Prev section, ↓ for Next section
+   - Styled `.kbd` badge component for keyboard shortcut display
+
+5. **Enhanced Dark Mode**: KPI cards get glass morphism effect in dark mode:
+   - Deeper gradient background (#001D4F → #003A8C)
+   - Inset box-shadow for subtle border glow
+   - Bottom accent line animation on hover
+
+6. **Active sidebar nav icon highlighting**: Nav icons now match active text color
+
+Styling Enhancements:
+- Table header sort styling: `.sortable` class with cursor pointer, hover background change
+- Sort indicator component (SortHeader) with ▲▼ arrows and active-state coloring
+- Section dividers: animated shimmer effect via CSS `shimmer` keyframe
+- Callout boxes: added decorative radial gradient pseudo-element (::before) top-right
+- Caveat boxes: added decorative radial gradient pseudo-element (::before) top-right
+- KPI cards: added bottom accent line (::after) that animates in on hover
+- Table row hover: improved to use `!important` for consistent hover across even/odd rows
+- Subsection heading hover: left border color transitions to lighter cyan
+- Section heading hover: accent underline extends from 60px to 100px
+- Collapsible section content: fadeIn animation class applied
+- Trustpilot quote cards: added bottom accent line on hover
+- Recommendation number badges: gradient background (accent→cyan) with hover scale + shadow
+- Trigger-to-change-course boxes: hover border color change
+- Chart modal: added scale-in entrance animation
+- Mobile nav overlay: added slide-in-left entrance animation
+- Search overlay: dedicated CSS styling with custom scrollbar, search result hover, search highlight class
+- `.kbd` badge component: inline keyboard shortcut display with border, shadow, and dark mode
+- Table helper text: added ArrowDownUp icon next to "Click column headers to sort"
+- At a Glance sidebar cards: added hover background transition
+- Print styles: added `break-inside: avoid` for callout::before, caveat::before; disabled KPI ::after, section heading ::after hover effect
+- 3 new CSS keyframe animations: fadeIn, slideInLeft, scaleIn, shimmer, pulseGlow
+
+Stage Summary:
+- 1 critical bug fixed (missing </p> causing 500 error)
+- 6 new features, 15+ styling enhancements
+- Zero lint errors, zero browser console errors
+- All features verified via agent-browser on desktop and mobile viewports
