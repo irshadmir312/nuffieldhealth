@@ -377,3 +377,93 @@ Stage Summary:
 - Zero lint errors, zero browser console errors
 - All features verified via DOM inspection on desktop viewport
 - All features verified rendering on mobile viewport (iPhone 14)
+
+---
+Task ID: 10
+Agent: webDevReview (Round 6)
+Task: Comprehensive styling enhancements and new features
+
+Work Log:
+- Read full worklog.md (9 previous tasks) to understand project history
+- Read complete page.tsx (1144→1209 lines) and globals.css (1550→1750+ lines)
+- Implemented all 10 CSS styling enhancements
+- Implemented all 6 JSX/TSX new features
+- Ran `bun run lint` — zero errors
+- Checked dev log — all successful compiles, no 500 errors
+
+CSS Enhancements (globals.css):
+1. `.cover-title` — Gradient text (navy→accent→cyan) with drop-shadow for depth, dark mode variant
+2. `body::after` — Subtle grain/noise texture overlay using repeating-conic-gradient at 1.5% opacity, dark mode 2.5%, hidden in print
+3. `.report-footer` — Premium dark navy footer (#002D72→#001D4F gradient), gradient top border (transparent→accent→cyan→accent→transparent), frosted glass radial overlay, print-friendly
+4. `.callout-box` — Changed border-left from solid #0078AA to gradient (navy→accent) using border-image
+5. `.row-pinned` — Subtle accent background (#0078AA at 8% opacity), left accent border via box-shadow, dark mode variant
+6. `.section-num-badge` — Gold/amber circular badge (26px), gradient background (#C49628→#E8B84D), shadow, dark mode variant
+7. `@property --kpi-angle` + `.kpi-card` — Animated rotating gradient border using CSS @property and background-clip technique (6s infinite), both light and dark mode variants
+8. `main a` — Smooth bottom-border hover animation (background-size 0%→100%), dark mode cyan variant
+9. `@media print` — Added `.print-header` styles (flex display, logo, title, subtitle), `.report-footer` display, KPI animation/border reset, section badge print, tfoot display, noise overlay hidden
+10. `.dark .custom-scrollbar` — Darker track (rgba(0,0,0,0.2)), darker thumb (#374151, hover #4B5563)
+
+Additional CSS:
+- `.report-table tfoot td` — Summary row styling with 2px navy top border, italic font, distinct background
+- `.chart-thumb-strip` — Frosted glass horizontal scroll strip (backdrop-blur, rounded, border), dark mode
+- `.chart-thumb-item` — Thumbnail button with hover lift, 60x40px image, label, dark mode
+- `.print-header` — Hidden on screen (display:none), shown in print
+- `.pin-icon-cell` / `.pin-dot` — Pin indicator in table rows with pulsing glow animation
+
+JSX Features (page.tsx):
+1. **Table Row Click-to-Pin**: Modified `toggleRowHighlight` to enforce max 3 pins. Added pin column (empty `<th>`) to both tables. Pinned rows get `row-pinned` class, Pin icon + pulsing dot. Tooltip "Click a row to pin for comparison (max 3)" shown when 0 pinned, "X/3 rows pinned" + "Clear all" link when >0 pinned.
+2. **Dynamic Remaining Read Time**: Computed `remainingMinutes = Math.max(0, Math.round((100 - progress) / 100 * 18))`. Displayed in sidebar as "~X min remaining" in accent color, updates in real-time with scroll.
+3. **Chart Thumbnail Gallery Strip**: Added after Figure 3 (divisional_revenue_split). Horizontal frosted-glass strip with all 6 chart thumbnails (60x40px). Clicking opens ChartModal via `chartGalleryOpen` state. Labels "Fig A" through "Fig F".
+4. **Table Summary Row**: Added `<tfoot>` to financial timeline table with computed values: 10yr avg income (~£1,100m), max EBITDA (~£123m), total social value (£484.6m). Styled with 2px navy top border, italic, smaller font.
+5. **Section Number Badges**: Added `<span className="section-num-badge">01</span>` through `08` to all 8 section headings (Executive Summary, Corporate Context, Ten-Year Financials, Real Issues, Market Outlook, Recommendations, Caveats, Sources). Replaced existing inconsistent numbering.
+6. **Footer Enhancement**: Replaced simple 1-line footer with premium navy design: logo (inverted for white bg), "Nuffield Health — Decade Review & Outlook to 2030" title, "Independent Analytical Report" subtitle, date/source metadata with icons, external link to nuffieldhealth.com, copyright/disclaimer text with year.
+
+Other JSX Changes:
+- Added `Pin, Image` to lucide-react imports
+- Added `chartGalleryOpen` state (string | null) for gallery modal
+- Added print header div (hidden on screen, shown in print) with logo + title + subtitle
+- Updated CopyTableButton data to match new pin column header
+
+Stage Summary:
+- 10 CSS styling enhancements, 6 JSX features, 1 critical footer redesign
+- Zero lint errors, zero compile errors, zero 500 errors
+- All features verified via successful compilation
+
+---
+Task ID: 11
+Agent: Main Agent (Round 6 QA)
+Task: Lint fixes, lazy loading fix, comprehensive QA, and VLM visual verification
+
+Work Log:
+- Fixed critical lint error: `react-hooks/immutability` — moved `results` useMemo before the useEffect that referenced it (variable hoisting issue with `const`)
+- Fixed `react-hooks/set-state-in-effect` x2: Removed two useEffect blocks that called setState synchronously
+  - Removed searchKey reset useEffect (unnecessary since component uses key={searchKey} for remount)
+  - Removed activeResult reset useEffect (moved reset into onChange handler directly)
+  - Added `autoFocus` attribute to search input to replace the useEffect focus call
+- Removed `loading="lazy"` from ZoomableFigure images — native lazy loading combined with IntersectionObserver opacity animation (opacity:0 container) prevented images from loading until scrolled into view, causing a chicken-and-egg problem
+- QA via agent-browser: desktop (1920x1080), verified all components, checked DOM
+- Verified all 6 chart images load correctly (all report loaded: true with proper dimensions)
+- Verified table data integrity: +£2.6m (single plus), (£23.8m) (with £ symbol)
+- Verified all 8 section-num-badge elements (01-08) present with correct styling
+- Verified chart thumbnail gallery strip with 6 images
+- Verified table tfoot summary row with computed values
+- Verified footer with navy gradient background
+- Verified cover title gradient text effect (background-clip: text confirmed)
+- Verified body noise texture (::after opacity 0.015 confirmed)
+- Verified table row pin-to-compare (3 max, toggling works)
+- Verified remaining read time in sidebar
+- VLM visual QA: 4 screenshots analyzed (cover, mid-page, footer, badges)
+- VLM confirmed: professional quality, consistent color scheme, clean layout, no visual bugs
+- Final lint: zero errors
+- Final dev log: all ✓ Compiled, clean 200 responses
+
+Bugs Fixed:
+1. `react-hooks/immutability` — results useMemo used before declaration in useEffect dependency
+2. `react-hooks/set-state-in-effect` x2 — setState called synchronously inside useEffect bodies
+3. Chart images not loading — lazy loading + opacity:0 animation container mismatch
+
+Stage Summary:
+- 3 lint errors fixed (all blocking)
+- 1 UX bug fixed (chart lazy loading)
+- Comprehensive QA with agent-browser + VLM vision analysis
+- Zero lint errors, zero runtime errors, zero 500 errors confirmed

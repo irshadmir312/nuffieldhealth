@@ -1,0 +1,1144 @@
+     1→"use client";
+     2→
+     3→import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+     4→import {
+     5→  Building2, TrendingUp, TrendingDown, AlertTriangle, Target,
+     6→  Menu, X, FileText, ArrowUpRight, BarChart3, Users, HeartPulse,
+     7→  Activity, Shield, Lightbulb, Printer, ArrowUp, Hospital,
+     8→  Dumbbell, Stethoscope, Briefcase, Moon, Sun, Maximize2,
+     9→  Download, Bookmark, BookmarkCheck, ExternalLink, Share2,
+    10→  Link2, Check, ChevronRight, Clock, CalendarDays, Scale,
+    11→  ArrowRight, Eye, Type, Minus, Plus, RotateCcw, ChevronsUpDown,
+    12→  Search, ArrowDownUp, ArrowLeft, ChevronUp, ChevronDown,
+    13→  Copy, Trophy, PoundSterling, Handshake, Gem, Zap, Layout,
+    14→  ChevronLeft, Info, BookOpen, Quote,
+    15→} from "lucide-react";
+    16→import { Button } from "@/components/ui/button";
+    17→import { Badge } from "@/components/ui/badge";
+    18→import { Separator } from "@/components/ui/separator";
+    19→import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+    20→
+    21→/* ─────────── NAVIGATION ITEMS ─────────── */
+    22→const NAV_ITEMS = [
+    23→  { id: "executive-summary", label: "Executive Summary", icon: FileText, shortLabel: "Exec" },
+    24→  { id: "corporate-context", label: "Corporate Context", icon: Building2, shortLabel: "Corp" },
+    25→  { id: "financial-performance", label: "Ten-Year Financials", icon: BarChart3, shortLabel: "Fin" },
+    26→  { id: "real-issues", label: "Key Issues", icon: AlertTriangle, shortLabel: "Issues" },
+    27→  { id: "market-outlook", label: "Market Outlook", icon: Target, shortLabel: "Market" },
+    28→  { id: "recommendations", label: "Recommendations", icon: Lightbulb, shortLabel: "Recs" },
+    29→  { id: "caveats", label: "Caveats & Notes", icon: Shield, shortLabel: "Notes" },
+    30→  { id: "sources", label: "Sources", icon: FileText, shortLabel: "Src" },
+    31→];
+    32→
+    33→/* ─────────── FINANCIAL DATA ─────────── */
+    34→const FINANCIAL_TIMELINE = [
+    35→  { year: 2016, income: "840.0", incomeNum: 840, surplus: "+2.6", ebitda: "n/d", socialValue: "n/d", notes: "Acquired 35 Virgin Active gyms", highlight: false },
+    36→  { year: 2017, income: "909.0", incomeNum: 909, surplus: "(23.8)", ebitda: "n/d", socialValue: "n/d", notes: "Restructuring; onerous-lease charges", highlight: true },
+    37→  { year: 2018, income: "945.8", incomeNum: 946, surplus: "n/d", ebitda: "n/d", socialValue: "n/d", notes: "31 hospitals, 111 gyms", highlight: false },
+    38→  { year: 2019, income: "993.3", incomeNum: 993, surplus: "n/d", ebitda: "n/d", socialValue: "n/d", notes: "Pre-pandemic peak", highlight: true },
+    39→  { year: 2020, income: "779.9", incomeNum: 780, surplus: "n/d", ebitda: "n/d", socialValue: "2.6", notes: "COVID; NHS block-booked estate", highlight: false },
+    40→  { year: 2021, income: "995.6", incomeNum: 996, surplus: "(32.8)", ebitda: "n/d", socialValue: "18.0", notes: "Aspen acquisition; recovery", highlight: true },
+    41→  { year: 2022, income: "1,240", incomeNum: 1240, surplus: "(62.6)", ebitda: "70.4", socialValue: "72.0", notes: "Energy costs +£33m to £58.1m", highlight: false },
+    42→  { year: 2023, income: "1,358", incomeNum: 1358, surplus: "(64.0)", ebitda: "78.4", socialValue: "100.0", notes: "Hospital demand surge", highlight: true },
+    43→  { year: 2024, income: "1,453", incomeNum: 1453, surplus: "(36.4)", ebitda: "~92", socialValue: "126.0", notes: "Hospital rev. £1,030.4m", highlight: false },
+    44→  { year: 2025, income: "1,480", incomeNum: 1480, surplus: "(58.8)", ebitda: "~123", socialValue: "166.0", notes: "Record EBITDA; non-cash adj.", highlight: true },
+    45→];
+    46→const MAX_INCOME = 1480;
+    47→
+    48→const DIVISIONAL_DATA = [
+    49→  { year: 2020, hospitals: "557.2", fitness: "n/d", yoyHosp: "—", yoyFit: "—", comment: "COVID trough", highlight: false },
+    50→  { year: 2021, hospitals: "715.7", fitness: "n/d", yoyHosp: "+£158.5m", yoyFit: "—", comment: "Rebound", highlight: true },
+    51→  { year: 2022, hospitals: "826.0", fitness: "342.0", yoyHosp: "+£110m", yoyFit: "+£100m+", comment: "Gym members +10% to 365k", highlight: false },
+    52→  { year: 2023, hospitals: "967.4", fitness: "365.6", yoyHosp: "+£141m", yoyFit: "+£24m", comment: "Diagnostics +10.3%", highlight: true },
+    53→  { year: 2024, hospitals: "1,030.4", fitness: "397.6", yoyHosp: "+£63m", yoyFit: "+£32m", comment: "PMI & NHS growth", highlight: false },
+    54→  { year: 2025, hospitals: "+£34.6m", fitness: "+£12.3m", yoyHosp: "+3.3%", yoyFit: "+3.7%", comment: "302k+ inpatient services", highlight: true },
+    55→];
+    56→
+    57→const COMPETITOR_DATA = [
+    58→  { arena: "Private hospitals", competitors: "Spire, Circle Health, Ramsay UK, HCA, Bupa (Cromwell)", benchmark: "Spire 2025: £1.58bn rev.", highlight: false },
+    59→  { arena: "Fitness (premium)", competitors: "David Lloyd, Virgin Active, Bannatyne", benchmark: "Record sector highs 2025", highlight: true },
+    60→  { arena: "Fitness (value)", competitors: "PureGym, The Gym Group, JD Gyms", benchmark: "PureGym +43 sites (yr to Mar 2025)", highlight: false },
+    61→];
+    62→
+    63→const SOURCES = [
+    64→  "Nuffield Health, Annual Reports & Accounts 2016–2025 (nuffieldhealth.com).",
+    65→  "Nuffield Health, Social Impact Report 2025.",
+    66→  "Charity Commission for England & Wales, charity no. 205533.",
+    67→  "Companies House, company no. 00576970 (GOV.UK).",
+    68→  "Civil Society News — income/deficit/CEO pay reporting, 2016–2026.",
+    69→  "Third Sector — 2022 results coverage.",
+    70→  "Health & Protection (healthcareandprotection.com) — 2025 results & Aspen deal.",
+    71→  "Health Club Management / Leisure Opportunities — social value 2025.",
+    72→  "LaingBuisson — Private Acute Healthcare UK Market Report (10th ed.) & press releases (£13.79bn 2024; £12.4bn 2023).",
+    73→  "LaingBuisson Events — Private Acute/Healthcare Summit (P. Dawkes panel).",
+    74→  "Leisure DB — State of the UK Fitness Industry Report 2025.",
+    75→  "ukactive — UK Health & Fitness Market Report 2026.",
+    76→  "Savills Research — UK health & fitness sector.",
+    77→  "NHS England — RTT waiting-list statistics 2026.",
+    78→  "The Health Foundation — elective recovery analysis 2025–26.",
+    79→  "House of Commons Library — NHS Key Statistics (CBP 07281).",
+    80→  "British Medical Association — NHS backlog data analysis.",
+    81→  "PHIN — Private market updates.",
+    82→  "Spire Healthcare — FY2025 results, H125 results, earnings call (5 Mar 2026).",
+    83→  "Trustpilot — Nuffield Health reviews (nuffieldhealth.com).",
+    84→  "Wikipedia — Nuffield Health (corporate chronology, cross-checked).",
+    85→];
+    86→
+    87→/* ─────────── ISSUE DATA FOR COLLAPSIBLES ─────────── */
+    88→const ISSUES = [
+    89→  {
+    90→    id: "issue-1", num: "3.1", title: "Ageing Gym Equipment & Deferred Maintenance", severity: "high",
+    91→    content: (
+    92→      <>
+    93→        <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">This is the most consistent, specific and reputationally damaging theme in customer feedback. Verbatim Trustpilot reviews describe:</p>
+    94→        <div className="space-y-2 mb-4 ml-2">
+    95→          {[
+    96→            'Equipment "over 10 years old … past its commercial life" and, at one club, "at least 1/3 of the gym equipment … totally out of order".',
+    97→            'Changing rooms with "tiles falling off the walls, sinks not working, broken lockers with rusty fittings".',
+    98→            'A Farnborough member: paying £60/month yet unable to do "70% of my workout due to poorly maintained equipment".',
+    99→            'Refits "continually being deferred", with head office — not local staff — controlling refit timing.',
+   100→          ].map((item, i) => (
+   101→            <div key={i} className="flex items-start gap-2.5 bg-gray-50 dark:bg-gray-800/40 rounded-lg p-3 border-l-[3px] border-[#BE3C3C]/40 trustpilot-quote">
+   102→              <span className="text-[#0078AA] dark:text-[#0099CC] mt-0.5 text-lg leading-none">&ldquo;</span>
+   103→              <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed italic">{item}</p>
+   104→            </div>
+   105→          ))}
+   106→        </div>
+   107→        <p className="text-sm text-gray-800 dark:text-gray-300 mb-4">Positively, targeted investment is happening: a <strong>full gym refit and environment overhaul at Nuffield Health Crawley</strong> was completed in 2025 — evidence the refresh programme exists but is not yet keeping pace with the estate.</p>
+   108→        <div className="callout-box dark:bg-[#BE3C3C]/5 dark:border-l-[#BE3C3C]">
+   109→          <p className="callout-title text-[#BE3C3C] dark:text-[#E85555]"><AlertTriangle className="inline h-4 w-4 mr-1.5 -mt-0.5" />Why It Matters Commercially</p>
+   110→          <p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">Nuffield&apos;s premium positioning (£50–£65/month) is only defensible if the physical product is demonstrably premium. When members compare a £64/month Nuffield club unfavourably with £18–£40 budget/local-authority gyms <em>on equipment condition</em>, the price premium becomes a churn driver rather than a value signal.</p>
+   111→        </div>
+   112→        <ZoomableFigure src="/charts/gym_complaints_breakdown.png" alt="Gym Complaint Breakdown" caption={<><strong>Figure 4.</strong> Complaint themes from Trustpilot reviews of Fitness &amp; Wellbeing centres (illustrative categorisation of a self-selected sample — see report caveats).</>} />
+   113→      </>
+   114→    ),
+   115→  },
+   116→  {
+   117→    id: "issue-2", num: "3.2", title: "Pricing vs Perceived Value", severity: "medium",
+   118→    content: <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300">Members repeatedly cite annual price increases against <em>declining</em> service, alongside opaque or hard-to-exit cancellation terms (e.g. a long-standing St Albans member describing membership prices rising &ldquo;despite declining service&rdquo; and difficulty cancelling). The risk is a value-perception gap widening precisely as budget operators raise quality.</p>,
+   119→  },
+   120→  {
+   121→    id: "issue-3", num: "3.3", title: "Low-Margin, Capital-Hungry Fitness Division", severity: "medium",
+   122→    content: <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300">Fitness grew just £12.3m in 2025 versus hospitals&apos; £34.6m. The estate is energy-intensive (pools, saunas) — a major reason energy costs spiked £33m in 2022. Every deferred refit trades short-term cash for long-term retention risk.</p>,
+   123→  },
+   124→  {
+   125→    id: "issue-4", num: "3.4", title: "Competitive Intensity", severity: "low",
+   126→    content: (
+   127→      <>
+   128→        <div className="grid gap-3 mb-4 sm:grid-cols-3">
+   129→          {COMPETITOR_DATA.map((row, i) => {
+   130→            const icons = [Hospital, Dumbbell, Activity];
+   131→            const Icon = icons[i] || Activity;
+   132→            return (
+   133→              <div key={row.arena} className="competitor-card pl-5">
+   134→                <div className="flex items-center gap-2 mb-2">
+   135→                  <Icon className="h-4 w-4 text-[#0078AA] dark:text-[#0099CC]" />
+   136→                  <span className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4]">{row.arena}</span>
+   137→                </div>
+   138→                <p className="text-xs text-gray-600 dark:text-gray-400 mb-1.5">{row.competitors}</p>
+   139→                <p className="text-[11px] font-medium text-[#4B5563] dark:text-gray-500 bg-gray-50 dark:bg-gray-800/50 rounded px-2 py-1">{row.benchmark}</p>
+   140→              </div>
+   141→            );
+   142→          })}
+   143→        </div>
+   144→        <p className="text-xs text-[#6E7682] dark:text-gray-500 mb-4 italic">Table 3. Selected competitor context (latest reported figures).</p>
+   145→        <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300"><strong>Spire</strong> reported FY2025 total revenue up 4.5% to £1.58bn and adjusted EBITDA up 3.2% to £268.6m — a useful margin benchmark. <strong>PureGym added 43 UK sites</strong> in the 12 months to 31 March 2025, per Leisure DB.</p>
+   146→      </>
+   147→    ),
+   148→  },
+   149→  {
+   150→    id: "issue-5", num: "3.5", title: "NHS-Commissioning Volatility", severity: "high",
+   151→    content: <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300">The independent sector&apos;s NHS-funded income is tightening. Spire&apos;s CFO warned on its FY2025 earnings call (5 March 2026) that &ldquo;multiple integrated care boards have imposed activity management plans … we expect NHS revenue to be down about 25% in Q1&rdquo; 2026, with NHS work representing 30% of hospital revenue — a &ldquo;material uncertainty.&rdquo; Nuffield&apos;s NHS-funded activity (Patient Choice, community diagnostic centres, waiting-list initiatives) faces the same headwind.</p>,
+   152→  },
+   153→  {
+   154→    id: "issue-6", num: "3.6", title: "Workforce and Digital/BI Maturity", severity: "medium",
+   155→    content: <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300">Staff-related costs rose to £566m in 2025 while average headcount fell 4% to 18,566 — a productivity/efficiency signal. On digital, Nuffield delivered a <strong>consultant-booking integration with Bupa</strong>, indicating active but still-maturing interoperability. Data/BI maturity and a fully &ldquo;connected&rdquo; digital member–patient journey remain a gap versus the strategic promise of the connected-health model.</p>,
+   156→  },
+   157→];
+   158→
+   159→/* ─────────── SORTABLE TABLE HOOK ─────────── */
+   160→type SortDir = "asc" | "desc" | null;
+   161→function useSortableTable<T>(data: T[], defaultKey: string) {
+   162→  const [sortKey, setSortKey] = useState<string>(defaultKey);
+   163→  const [sortDir, setSortDir] = useState<SortDir>("asc");
+   164→  const toggleSort = useCallback((key: string) => {
+   165→    if (sortKey === key) {
+   166→      setSortDir((d) => d === "asc" ? "desc" : d === "desc" ? null : "asc");
+   167→      if (sortDir === "desc") setSortKey(key);
+   168→    } else {
+   169→      setSortKey(key);
+   170→      setSortDir("asc");
+   171→    }
+   172→  }, [sortKey, sortDir]);
+   173→  const sorted = useMemo(() => {
+   174→    if (!sortDir || !sortKey) return data;
+   175→    return [...data].sort((a, b) => {
+   176→      const av = (a as Record<string, unknown>)[sortKey];
+   177→      const bv = (b as Record<string, unknown>)[sortKey];
+   178→      if (typeof av === "number" && typeof bv === "number") return sortDir === "asc" ? av - bv : bv - av;
+   179→      return sortDir === "asc" ? String(av ?? "").localeCompare(String(bv ?? "")) : String(bv ?? "").localeCompare(String(av ?? ""));
+   180→    });
+   181→  }, [data, sortKey, sortDir]);
+   182→  return { sorted, sortKey, sortDir, toggleSort };
+   183→}
+   184→
+   185→/* ─────────── ANIMATED SECTION WRAPPER ─────────── */
+   186→function AnimatedSection({ children, id, className = "" }: { children: React.ReactNode; id: string; className?: string }) {
+   187→  const ref = useRef<HTMLDivElement>(null);
+   188→  const [visible, setVisible] = useState(false);
+   189→  useEffect(() => {
+   190→    const el = ref.current; if (!el) return;
+   191→    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); obs.unobserve(el); } }, { threshold: 0.06, rootMargin: "0px 0px -30px 0px" });
+   192→    obs.observe(el); return () => obs.disconnect();
+   193→  }, []);
+   194→  return <div id={id} ref={ref} className={`scroll-mt-20 transition-all duration-700 ease-out ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"} ${className}`}>{children}</div>;
+   195→}
+   196→
+   197→/* ─────────── CHARTS REGISTRY ─────────── */
+   198→const CHARTS = [
+   199→  { src: "/charts/cover_revenue_socialvalue_dual.png", alt: "Income vs. Social Value, 2016–2025" },
+   200→  { src: "/charts/revenue_trend_2016_2026.png", alt: "Revenue Trend 2016-2025" },
+   201→  { src: "/charts/deficit_vs_ebitda.png", alt: "Deficit vs EBITDA" },
+   202→  { src: "/charts/divisional_revenue_split.png", alt: "Divisional Revenue Split" },
+   203→  { src: "/charts/gym_complaints_breakdown.png", alt: "Gym Complaint Breakdown" },
+   204→  { src: "/charts/nhs_waitinglist_trajectory.png", alt: "NHS Waiting List Trajectory" },
+   205→];
+   206→
+   207→/* ─────────── CHART MODAL (with prev/next) ─────────── */
+   208→function ChartModal({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+   209→  const [currentIdx, setCurrentIdx] = useState(CHARTS.findIndex((c) => c.src === src));
+   210→  const chart = CHARTS[currentIdx] || CHARTS[0];
+   211→  const goPrev = useCallback(() => setCurrentIdx((i) => Math.max(0, i - 1)), []);
+   212→  const goNext = useCallback(() => setCurrentIdx((i) => Math.min(CHARTS.length - 1, i + 1)), []);
+   213→  useEffect(() => {
+   214→    const h = (e: KeyboardEvent) => {
+   215→      if (e.key === "Escape") onClose();
+   216→      if (e.key === "ArrowLeft") goPrev();
+   217→      if (e.key === "ArrowRight") goNext();
+   218→    };
+   219→    window.addEventListener("keydown", h); document.body.style.overflow = "hidden";
+   220→    return () => { window.removeEventListener("keydown", h); document.body.style.overflow = ""; };
+   221→  }, [onClose, goPrev, goNext]);
+   222→  return (
+   223→    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-8 animate-fade-in" onClick={onClose}>
+   224→      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
+   225→      <div className="relative bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-auto animate-scale-in" onClick={(e) => e.stopPropagation()}>
+   226→        <div className="sticky top-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border-b border-gray-200 dark:border-gray-800 px-5 py-3 flex items-center justify-between rounded-t-xl z-10">
+   227→          <div className="flex items-center gap-2 min-w-0">
+   228→            <button onClick={goPrev} disabled={currentIdx === 0} className="p-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-20" aria-label="Previous chart"><ChevronLeft className="h-4 w-4 text-gray-500" /></button>
+   229→            <p className="text-sm font-semibold text-[#002D72] dark:text-[#4DA3D4] truncate">{chart.alt}</p>
+   230→            <button onClick={goNext} disabled={currentIdx === CHARTS.length - 1} className="p-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-20" aria-label="Next chart"><ChevronRight className="h-4 w-4 text-gray-500" /></button>
+   231→          </div>
+   232→          <div className="flex items-center gap-2">
+   233→            <span className="text-[10px] text-[#6E7682] dark:text-gray-500 hidden sm:inline">{currentIdx + 1}/{CHARTS.length}</span>
+   234→            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" aria-label="Close"><X className="h-5 w-5 text-gray-500" /></button>
+   235→          </div>
+   236→        </div>
+   237→        <div className="p-4"><img key={chart.src} src={chart.src} alt={chart.alt} className="w-full h-auto" /></div>
+   238→        <div className="px-5 pb-4 flex items-center justify-between">
+   239→          <div className="flex items-center gap-1.5">
+   240→            {CHARTS.map((_, i) => (
+   241→              <button key={i} onClick={() => setCurrentIdx(i)} className={`w-2 h-2 rounded-full transition-all ${i === currentIdx ? "bg-[#002D72] dark:bg-[#4DA3D4] w-5" : "bg-gray-300 dark:bg-gray-600 hover:bg-gray-400"}`} aria-label={`Go to chart ${i + 1}`} />
+   242→            ))}
+   243→          </div>
+   244→          <a href={chart.src} download className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0078AA] dark:text-[#0099CC] hover:underline"><Download className="h-3.5 w-3.5" /> Download PNG</a>
+   245→        </div>
+   246→      </div>
+   247→    </div>
+   248→  );
+   249→}
+   250→
+   251→/* ─────────── ANIMATED COUNTER ─────────── */
+   252→function AnimatedCounter({ value, prefix = "", suffix = "", duration = 1200 }: { value: number; prefix?: string; suffix?: string; duration?: number }) {
+   253→  const [display, setDisplay] = useState(0);
+   254→  const [started, setStarted] = useState(false);
+   255→  const ref = useRef<HTMLSpanElement>(null);
+   256→  useEffect(() => {
+   257→    const el = ref.current; if (!el) return;
+   258→    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setStarted(true); obs.unobserve(el); } }, { threshold: 0.3 });
+   259→    obs.observe(el); return () => obs.disconnect();
+   260→  }, []);
+   261→  useEffect(() => {
+   262→    if (!started) return;
+   263→    let frame: number;
+   264→    const start = performance.now();
+   265→    const step = (now: number) => {
+   266→      const elapsed = now - start;
+   267→      const pct = Math.min(elapsed / duration, 1);
+   268→      const eased = 1 - Math.pow(1 - pct, 3);
+   269→      setDisplay(Math.round(eased * value));
+   270→      if (pct < 1) frame = requestAnimationFrame(step);
+   271→    };
+   272→    frame = requestAnimationFrame(step);
+   273→    return () => cancelAnimationFrame(frame);
+   274→  }, [started, value, duration]);
+   275→  return <span ref={ref}>{prefix}{display.toLocaleString()}{suffix}</span>;
+   276→}
+   277→
+   278→/* ─────────── ZOOMABLE FIGURE ─────────── */
+   279→function ZoomableFigure({ src, alt, caption }: { src: string; alt: string; caption: React.ReactNode }) {
+   280→  const [open, setOpen] = useState(false);
+   281→  return (<>
+   282→    <div className="figure-container group cursor-pointer" onClick={() => setOpen(true)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") setOpen(true); }}>
+   283→      <span className="enlarge-hint">Click to enlarge</span>
+   284→      <div className="relative overflow-hidden rounded-md">
+   285→        <img src={src} alt={alt} className="w-full h-auto rounded-md transition-transform duration-300 group-hover:scale-[1.02]" />
+   286→        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300 flex items-center justify-center">
+   287→          <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white/90 dark:bg-gray-800/90 rounded-full p-2.5 shadow-lg"><Maximize2 className="h-5 w-5 text-[#002D72] dark:text-[#4DA3D4]" /></div>
+   288→        </div>
+   289→      </div>
+   290→      <p className="figure-caption">{caption}</p>
+   291→    </div>
+   292→    {open && <ChartModal src={src} alt={alt} onClose={() => setOpen(false)} />}
+   293→  </>);
+   294→}
+   295→
+   296→/* ─────────── COLLAPSIBLE SECTION ─────────── */
+   297→function CollapsibleSection({ title, num, severity, children, defaultOpen = false, forceOpen }: { title: string; num: string; severity: string; children: React.ReactNode; defaultOpen?: boolean; forceOpen?: boolean }) {
+   298→  const [localOpen, setLocalOpen] = useState(defaultOpen);
+   299→  const open = forceOpen !== undefined ? forceOpen : localOpen;
+   300→  const sevColor = severity === "high" ? "bg-[#BE3C3C] text-white" : severity === "medium" ? "bg-[#C49628] text-white" : "bg-[#6E7682] text-white";
+   301→  const sevLabel = severity === "high" ? "High" : severity === "medium" ? "Medium" : "Low";
+   302→  return (
+   303→    <div className="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden mb-4 transition-colors">
+   304→      <button onClick={() => setLocalOpen(!localOpen)} className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors text-left">
+   305→        <ChevronRight className={`h-4 w-4 text-[#6E7682] dark:text-gray-500 transition-transform duration-200 flex-shrink-0 ${open ? "rotate-90" : ""}`} />
+   306→        <span className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4] flex-shrink-0">{num}</span>
+   307→        <span className="text-sm font-semibold text-gray-800 dark:text-gray-200 flex-1">{title}</span>
+   308→        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider ${sevColor}`}>{sevLabel}</span>
+   309→      </button>
+   310→      {open && <div className="px-4 pb-4 border-t border-gray-100 dark:border-gray-800 collapsible-content">{children}</div>}
+   311→    </div>
+   312→  );
+   313→}
+   314→
+   315→/* ─────────── INCOME BAR ─────────── */
+   316→function IncomeBar({ value, max }: { value: number; max: number }) {
+   317→  const pct = Math.round((value / max) * 100);
+   318→  return (
+   319→    <div className="hidden sm:block w-20 h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden ml-2 flex-shrink-0" title={`${value}m / ${max}m`}>
+   320→      <div className="h-full rounded-full bg-gradient-to-r from-[#002D72] to-[#0078AA] transition-all duration-500" style={{ width: `${pct}%` }} />
+   321→    </div>
+   322→  );
+   323→}
+   324→
+   325→/* ─────────── SHARE TOAST ─────────── */
+   326→function ShareToast({ show, onDone }: { show: boolean; onDone: () => void }) {
+   327→  useEffect(() => { if (show) { const t = setTimeout(onDone, 2000); return () => clearTimeout(t); } }, [show, onDone]);
+   328→  if (!show) return null;
+   329→  return (
+   330→    <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-[#002D72] text-white px-4 py-2.5 rounded-lg shadow-xl flex items-center gap-2 text-sm font-medium animate-fade-in-up no-print">
+   331→      <Check className="h-4 w-4 text-[#34D399]" /> Link copied to clipboard
+   332→    </div>
+   333→  );
+   334→}
+   335→
+   336→/* ─────────── COPY TABLE BUTTON ─────────── */
+   337→function CopyTableButton({ headers, rows }: { headers: string[]; rows: (string | number)[][] }) {
+   338→  const [copied, setCopied] = useState(false);
+   339→  const handleCopy = useCallback(() => {
+   340→    const csv = [headers.join(","), ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
+   341→    navigator.clipboard.writeText(csv).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
+   342→  }, [headers, rows]);
+   343→  return (
+   344→    <button onClick={handleCopy} className={`copy-btn no-print ${copied ? "copied" : ""}`}>
+   345→      {copied ? <><Check className="h-3 w-3" /> Copied</> : <><Copy className="h-3 w-3" /> Copy CSV</>}
+   346→    </button>
+   347→  );
+   348→}
+   349→
+   350→/* ─────────── SEARCH OVERLAY ─────────── */
+   351→function SearchOverlay({ open, onClose, searchKey }: { open: boolean; onClose: () => void; searchKey: number }) {
+   352→  const [query, setQuery] = useState("");
+   353→  const inputRef = useRef<HTMLInputElement>(null);
+   354→  const resultsRef = useRef<HTMLDivElement>(null);
+   355→  const [activeResult, setActiveResult] = useState(0);
+   356→
+   357→  const results = useMemo(() => {
+   358→    if (!query.trim() || query.length < 2) return [];
+   359→    const q = query.toLowerCase();
+   360→    const items: { id: string; title: string; snippet: string; icon: typeof FileText }[] = [];
+   361→    NAV_ITEMS.forEach((item) => {
+   362→      const el = document.getElementById(item.id);
+   363→      if (!el) return;
+   364→      const text = el.textContent || "";
+   365→      const lower = text.toLowerCase();
+   366→      if (lower.includes(q)) {
+   367→        const idx = lower.indexOf(q);
+   368→        const start = Math.max(0, idx - 40);
+   369→        const end = Math.min(text.length, idx + q.length + 60);
+   370→        const snippet = (start > 0 ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : "");
+   371→        items.push({ id: item.id, title: item.label, snippet, icon: item.icon });
+   372→      }
+   373→    });
+   374→    return items.slice(0, 8);
+   375→  }, [query]);
+   376→
+   377→  useEffect(() => {
+   378→    const h = (e: KeyboardEvent) => {
+   379→      if ((e.ctrlKey || e.metaKey) && e.key === "k") { e.preventDefault(); if (open) onClose(); }
+   380→      if (e.key === "Escape" && open) onClose();
+   381→      if (!open) return;
+   382→      if (e.key === "ArrowDown") { e.preventDefault(); setActiveResult((p) => Math.min(results.length - 1, p + 1)); }
+   383→      if (e.key === "ArrowUp") { e.preventDefault(); setActiveResult((p) => Math.max(0, p - 1)); }
+   384→      if (e.key === "Enter" && results[activeResult]) { document.getElementById(results[activeResult].id)?.scrollIntoView({ behavior: "smooth" }); onClose(); }
+   385→    };
+   386→    window.addEventListener("keydown", h);
+   387→    return () => window.removeEventListener("keydown", h);
+   388→  }, [open, onClose, results, activeResult]);
+   389→
+   390→  /* Scroll active result into view */
+   391→  useEffect(() => {
+   392→    if (!resultsRef.current) return;
+   393→    const items = resultsRef.current.querySelectorAll(".search-result-item");
+   394→    items[activeResult]?.scrollIntoView({ block: "nearest" });
+   395→  }, [activeResult]);
+   396→
+   397→  if (!open) return null;
+   398→
+   399→  return (
+   400→    <div className="fixed inset-0 z-[80] flex items-start justify-center pt-[15vh]" onClick={onClose}>
+   401→      <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" />
+   402→      <div className="relative w-full max-w-xl mx-4 bg-white dark:bg-gray-900 rounded-xl shadow-2xl overflow-hidden animate-scale-in" onClick={(e) => e.stopPropagation()}>
+   403→        <div className="flex items-center gap-3 px-4 border-b border-gray-200 dark:border-gray-800">
+   404→          <Search className="h-5 w-5 text-[#6E7682] dark:text-gray-500 flex-shrink-0" />
+   405→          <input ref={inputRef} type="text" value={query} onChange={(e) => { setQuery(e.target.value); setActiveResult(0); }} placeholder="Search report content…" className="search-input flex-1 py-3.5 bg-transparent text-gray-900 dark:text-gray-100 text-sm border-none outline-none" autoFocus />
+   406→          <div className="flex items-center gap-1.5 flex-shrink-0">
+   407→            <span className="kbd">Esc</span>
+   408→          </div>
+   409→        </div>
+   410→        <div ref={resultsRef} className="max-h-[50vh] overflow-y-auto custom-scrollbar">
+   411→          {query.length < 2 && (
+   412→            <div className="px-4 py-8 text-center text-sm text-[#6E7682] dark:text-gray-500">
+   413→              <p className="mb-2">Type at least 2 characters to search</p>
+   414→              <p className="text-xs">Searches all report sections, tables, and charts</p>
+   415→            </div>
+   416→          )}
+   417→          {query.length >= 2 && results.length === 0 && (
+   418→            <div className="px-4 py-8 text-center text-sm text-[#6E7682] dark:text-gray-500">
+   419→              <p>No results found for &ldquo;{query}&rdquo;</p>
+   420→            </div>
+   421→          )}
+   422→          {results.map((r, idx) => {
+   423→            const Ic = r.icon;
+   424→            return (
+   425→              <button key={r.id} onClick={() => { document.getElementById(r.id)?.scrollIntoView({ behavior: "smooth" }); onClose(); }}
+   426→                className={`search-result-item w-full text-left px-4 py-3 flex items-start gap-3 border-b border-gray-100 dark:border-gray-800/50 last:border-b-0 transition-colors ${idx === activeResult ? "bg-[#E9F1F7] dark:bg-gray-800" : ""}`}>
+   427→                <Ic className={`h-4 w-4 mt-0.5 flex-shrink-0 ${idx === activeResult ? "text-[#002D72] dark:text-[#4DA3D4]" : "text-[#0078AA] dark:text-[#0099CC]"}`} />
+   428→                <div className="min-w-0">
+   429→                  <p className="text-sm font-semibold text-[#002D72] dark:text-[#4DA3D4]">{r.title}</p>
+   430→                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2 leading-relaxed">{r.snippet}</p>
+   431→                </div>
+   432→              </button>
+   433→            );
+   434→          })}
+   435→        </div>
+   436→        {results.length > 0 && (
+   437→          <div className="px-4 py-2 border-t border-gray-100 dark:border-gray-800 text-[10px] text-[#6E7682] dark:text-gray-500 flex items-center justify-between">
+   438→            <span>{results.length} result{results.length !== 1 ? "s" : ""} found</span>
+   439→            <div className="flex items-center gap-1"><span className="kbd">↑↓</span> <span>navigate</span> <span className="kbd">↵</span> <span>open</span></div>
+   440→          </div>
+   441→        )}
+   442→      </div>
+   443→    </div>
+   444→  );
+   445→}
+   446→
+   447→/* ─────────── SORT INDICATOR ─────────── */
+   448→function SortHeader({ label, column, sortKey, sortDir, onSort, className = "" }: { label: string; column: string; sortKey: string; sortDir: SortDir; onSort: (k: string) => void; className?: string }) {
+   449→  const isActive = sortKey === column;
+   450→  return (
+   451→    <th className={`sortable ${isActive ? (sortDir === "asc" ? "sort-asc" : sortDir === "desc" ? "sort-desc" : "") : ""} ${className}`} onClick={() => onSort(column)}>
+   452→      <span className="flex items-center gap-1">
+   453→        {label}
+   454→        <span className="sort-indicator">
+   455→          <span className="sort-up">▲</span>
+   456→          <span className="sort-down">▼</span>
+   457→        </span>
+   458→      </span>
+   459→    </th>
+   460→  );
+   461→}
+   462→
+   463→/* ══════════════════════════════════════════════════════════════
+   464→   MAIN COMPONENT
+   465→   ══════════════════════════════════════════════════════════════ */
+   466→export default function ReportPage() {
+   467→  const [activeSection, setActiveSection] = useState("executive-summary");
+   468→  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+   469→  const [showBackToTop, setShowBackToTop] = useState(false);
+   470→  const [scrolled, setScrolled] = useState(false);
+   471→  const [progress, setProgress] = useState(0);
+   472→  const [darkMode, setDarkMode] = useState(false);
+   473→  const [bookmarkedSections, setBookmarkedSections] = useState<Set<string>>(new Set());
+   474→  const [shareToast, setShareToast] = useState(false);
+   475→  const [estimatedReadTime] = useState(18);
+   476→  const [fontSize, setFontSize] = useState(100);
+   477→  const [issuesExpanded, setIssuesExpanded] = useState(true);
+   478→  const [searchOpen, setSearchOpen] = useState(false);
+   479→  const [searchKey, setSearchKey] = useState(0);
+   480→  const [navPulseId, setNavPulseId] = useState<string | null>(null);
+   481→  const [readingMode, setReadingMode] = useState<"comfortable" | "compact">("comfortable");
+   482→  const [completedSections, setCompletedSections] = useState<Set<string>>(new Set());
+   483→  const [highlightedRows, setHighlightedRows] = useState<Set<string>>(new Set());
+   484→  const mainRef = useRef<HTMLDivElement>(null);
+   485→
+   486→  /* Sortable financial table */
+   487→  const finSort = useSortableTable(FINANCIAL_TIMELINE, "year");
+   488→  /* Sortable divisional table */
+   489→  const divSort = useSortableTable(DIVISIONAL_DATA, "year");
+   490→
+   491→  useEffect(() => { document.documentElement.classList.toggle("dark", darkMode); }, [darkMode]);
+   492→  useEffect(() => { document.documentElement.style.fontSize = `${fontSize}%`; }, [fontSize]);
+   493→  useEffect(() => { document.body.classList.toggle("reading-compact", readingMode === "compact"); return () => document.body.classList.remove("reading-compact"); }, [readingMode]);
+   494→
+   495→  useEffect(() => {
+   496→    const handleScroll = () => {
+   497→      const sy = window.scrollY;
+   498→      setShowBackToTop(sy > 600);
+   499→      setScrolled(sy > 10);
+   500→      const docH = document.documentElement.scrollHeight - window.innerHeight;
+   501→      setProgress(docH > 0 ? (sy / docH) * 100 : 0);
+   502→      const sections = NAV_ITEMS.map((item) => ({ id: item.id, el: document.getElementById(item.id) }));
+   503→      const current = sections.find((s) => { if (!s.el) return false; const r = s.el.getBoundingClientRect(); return r.top <= 100 && r.bottom > 100; });
+   504→      if (current) setActiveSection(current.id);
+   505→      /* Track completed sections (scrolled past) */
+   506→      setCompletedSections((prev) => {
+   507→        const next = new Set(prev);
+   508→        sections.forEach((s) => { if (s.el && s.el.getBoundingClientRect().bottom < 200) next.add(s.id); });
+   509→        return next;
+   510→      });
+   511→    };
+   512→    window.addEventListener("scroll", handleScroll, { passive: true });
+   513→    return () => window.removeEventListener("scroll", handleScroll);
+   514→  }, []);
+   515→
+   516→  /* Keyboard shortcuts */
+   517→  useEffect(() => {
+   518→    const h = (e: KeyboardEvent) => {
+   519→      if ((e.ctrlKey || e.metaKey) && e.key === "k") { e.preventDefault(); setSearchOpen((o) => !o); setSearchKey((k) => k + 1); }
+   520→    };
+   521→    window.addEventListener("keydown", h);
+   522→    return () => window.removeEventListener("keydown", h);
+   523→  }, []);
+   524→
+   525→  const scrollToSection = useCallback((id: string) => {
+   526→    const el = document.getElementById(id);
+   527→    if (el) { el.scrollIntoView({ behavior: "smooth" }); setMobileNavOpen(false); setNavPulseId(id); setTimeout(() => setNavPulseId(null), 600); }
+   528→  }, []);
+   529→  const handlePrint = useCallback(() => { window.print(); }, []);
+   530→  const toggleBookmark = useCallback((id: string) => { setBookmarkedSections((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }); }, []);
+   531→  const handleShare = useCallback(() => { navigator.clipboard.writeText(window.location.href).then(() => setShareToast(true)).catch(() => {}); }, []);
+   532→  const toggleRowHighlight = useCallback((key: string) => { setHighlightedRows((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; }); }, []);
+   533→
+   534→  /* Navigate sections with keyboard */
+   535→  const goToPrevSection = useCallback(() => {
+   536→    const idx = NAV_ITEMS.findIndex((n) => n.id === activeSection);
+   537→    if (idx > 0) scrollToSection(NAV_ITEMS[idx - 1].id);
+   538→  }, [activeSection, scrollToSection]);
+   539→
+   540→  const goToNextSection = useCallback(() => {
+   541→    const idx = NAV_ITEMS.findIndex((n) => n.id === activeSection);
+   542→    if (idx < NAV_ITEMS.length - 1) scrollToSection(NAV_ITEMS[idx + 1].id);
+   543→  }, [activeSection, scrollToSection]);
+   544→
+   545→  /* Font size controls */
+   546→  const FONT_SIZES = [85, 90, 95, 100, 110, 120];
+   547→
+   548→  const activeIdx = NAV_ITEMS.findIndex((n) => n.id === activeSection);
+   549→
+   550→  return (
+   551→    <div className="min-h-screen flex flex-col bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 transition-colors duration-300">
+   552→      {/* ── PROGRESS BAR ── */}
+   553→      <div className="fixed top-0 left-0 right-0 z-[60] h-1 bg-transparent no-print">
+   554→        <div className="h-full bg-gradient-to-r from-[#002D72] via-[#0078AA] to-[#00B4D8] transition-[width] duration-150 ease-out" style={{ width: `${progress}%` }} role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100} aria-label="Reading progress" />
+   555→      </div>
+   556→
+   557→      {/* ── HEADER ── */}
+   558→      <header className={`fixed top-1 left-0 right-0 z-50 transition-all duration-300 no-print ${scrolled ? "bg-white/95 dark:bg-gray-950/95 backdrop-blur-md shadow-sm border-b border-gray-200 dark:border-gray-800" : "bg-white dark:bg-gray-950"}`}>
+   559→        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+   560→          <div className="flex items-center gap-3">
+   561→            <img src="/nuffield-logo.png" alt="Nuffield Health" className="h-8 w-auto dark:brightness-0 dark:invert" />
+   562→            <div className="hidden sm:block h-6 w-px bg-gray-300 dark:bg-gray-700" />
+   563→            <div className="hidden sm:block">
+   564→              <p className="text-xs font-semibold text-[#002D72] dark:text-[#4DA3D4] tracking-wide uppercase">Decade Review &amp; Outlook to 2030</p>
+   565→              <p className="text-[10px] text-[#6E7682] dark:text-gray-500">Independent Analytical Report</p>
+   566→            </div>
+   567→          </div>
+   568→          <div className="flex items-center gap-1 sm:gap-1.5">
+   569→            <Badge variant="outline" className="hidden lg:inline-flex text-[10px] font-medium text-[#6E7682] dark:text-gray-400 border-[#6E7682]/30 dark:border-gray-700">Data to July 2026</Badge>
+   570→            <TooltipProvider>
+   571→              {/* Search button */}
+   572→              <Tooltip><TooltipTrigger asChild>
+   573→                <Button variant="ghost" size="icon" onClick={() => { setSearchOpen(true); setSearchKey((k) => k + 1); }} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800">
+   574→                  <Search className="h-4 w-4" />
+   575→                </Button>
+   576→              </TooltipTrigger><TooltipContent><p>Search report <span className="kbd ml-1">⌘K</span></p></TooltipContent></Tooltip>
+   577→              {/* Font size controls */}
+   578→              <Tooltip><TooltipTrigger asChild>
+   579→                <div className="hidden lg:flex items-center bg-gray-100 dark:bg-gray-800 rounded-full px-1 py-0.5 gap-0.5">
+   580→                  <button onClick={() => setFontSize((p) => Math.max(85, p - 5))} className={`p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors ${fontSize <= 85 ? "opacity-30 cursor-not-allowed" : "text-[#6E7682] dark:text-gray-400"}`} disabled={fontSize <= 85} aria-label="Decrease font size"><Minus className="h-3 w-3" /></button>
+   581→                  <button onClick={() => setFontSize(100)} className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold transition-colors min-w-[28px] text-center ${fontSize === 100 ? "text-[#002D72] dark:text-[#4DA3D4]" : "text-[#6E7682] dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"}`} aria-label="Reset font size">A</button>
+   582→                  <button onClick={() => setFontSize((p) => Math.min(120, p + 5))} className={`p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors ${fontSize >= 120 ? "opacity-30 cursor-not-allowed" : "text-[#6E7682] dark:text-gray-400"}`} disabled={fontSize >= 120} aria-label="Increase font size"><Plus className="h-3 w-3" /></button>
+   583→                </div>
+   584→              </TooltipTrigger><TooltipContent><p>Text size: {fontSize}%</p></TooltipContent></Tooltip>
+   585→              {/* Reading mode toggle */}
+   586→              <Tooltip><TooltipTrigger asChild>
+   587→                <Button variant="ghost" size="icon" onClick={() => setReadingMode((m) => m === "comfortable" ? "compact" : "comfortable")} className="hidden lg:inline-flex h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800" aria-label="Toggle reading mode">
+   588→                  {readingMode === "compact" ? <Type className="h-4 w-4" /> : <Layout className="h-4 w-4" />}
+   589→                </Button>
+   590→              </TooltipTrigger><TooltipContent><p>{readingMode === "compact" ? "Compact mode" : "Comfortable mode"}</p></TooltipContent></Tooltip>
+   591→              {/* Section nav buttons */}
+   592→              <Tooltip><TooltipTrigger asChild>
+   593→                <Button variant="ghost" size="icon" onClick={goToPrevSection} disabled={activeIdx <= 0} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800 disabled:opacity-30">
+   594→                  <ChevronUp className="h-4 w-4" />
+   595→                </Button>
+   596→              </TooltipTrigger><TooltipContent><p>Previous section</p></TooltipContent></Tooltip>
+   597→              <Tooltip><TooltipTrigger asChild>
+   598→                <Button variant="ghost" size="icon" onClick={goToNextSection} disabled={activeIdx >= NAV_ITEMS.length - 1} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800 disabled:opacity-30">
+   599→                  <ChevronDown className="h-4 w-4" />
+   600→                </Button>
+   601→              </TooltipTrigger><TooltipContent><p>Next section</p></TooltipContent></Tooltip>
+   602→              <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={handleShare} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800"><Share2 className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Share report</p></TooltipContent></Tooltip>
+   603→              <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={() => setDarkMode(!darkMode)} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800">{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button></TooltipTrigger><TooltipContent><p>{darkMode ? "Light mode" : "Dark mode"}</p></TooltipContent></Tooltip>
+   604→              <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={handlePrint} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800"><Printer className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Print report</p></TooltipContent></Tooltip>
+   605→            </TooltipProvider>
+   606→            <Button variant="ghost" size="icon" className="md:hidden h-8 w-8" onClick={() => setMobileNavOpen(!mobileNavOpen)}>{mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}</Button>
+   607→          </div>
+   608→        </div>
+   609→      </header>
+   610→
+   611→      {/* ── SEARCH OVERLAY ── */}
+   612→      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} searchKey={searchKey} />
+   613→
+   614→      {/* ── MOBILE NAV OVERLAY ── */}
+   615→      {mobileNavOpen && (
+   616→        <div className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm md:hidden no-print animate-fade-in" onClick={() => setMobileNavOpen(false)}>
+   617→          <div className="absolute right-0 top-16 bottom-0 w-72 bg-white dark:bg-gray-900 shadow-xl border-l border-gray-200 dark:border-gray-800 overflow-y-auto animate-slide-in-left" onClick={(e) => e.stopPropagation()}>
+   618→            <nav className="py-4">
+   619→              {NAV_ITEMS.map((item) => (
+   620→                <button key={item.id} onClick={() => scrollToSection(item.id)} className={`w-full text-left px-5 py-3 text-sm flex items-center gap-3 transition-colors ${activeSection === item.id ? "bg-[#E9F1F7] dark:bg-gray-800 text-[#002D72] dark:text-[#4DA3D4] font-semibold border-l-4 border-[#002D72]" : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 border-l-4 border-transparent"}`}>
+   621→                  <item.icon className="h-4 w-4 flex-shrink-0" />{item.label}
+   622→                </button>
+   623→              ))}
+   624→            </nav>
+   625→          </div>
+   626→        </div>
+   627→      )}
+   628→
+   629→      {/* ── MOBILE FLOATING DOTS NAV ── */}
+   630→      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 md:hidden no-print">
+   631→        <div className="flex items-center gap-1.5 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm rounded-full px-3 py-2 shadow-lg border border-gray-200 dark:border-gray-800">
+   632→          {NAV_ITEMS.map((item, i) => (
+   633→            <button key={item.id} onClick={() => scrollToSection(item.id)} className={`w-3 h-3 rounded-full transition-all duration-200 ${activeIdx === i ? "bg-[#002D72] dark:bg-[#4DA3D4] scale-125" : "bg-gray-300 dark:bg-gray-600 hover:bg-gray-400"}`} aria-label={item.shortLabel} title={item.label} />
+   634→          ))}
+   635→        </div>
+   636→      </div>
+   637→
+   638→      {/* ── BODY LAYOUT ── */}
+   639→      <div className="flex-1 flex pt-[68px]">
+   640→        {/* ── SIDEBAR ── */}
+   641→        <aside className="hidden lg:block w-64 flex-shrink-0 no-print">
+   642→          <div className="sidebar-panel sticky top-[68px] h-[calc(100vh-68px)] overflow-y-auto custom-scrollbar py-6 px-4">
+   643→            <div className="mb-5">
+   644→              <div className="flex items-center justify-between text-[10px] font-medium text-[#6E7682] dark:text-gray-500 mb-1.5">
+   645→                <span>Reading Progress</span><span>{Math.round(progress)}%</span>
+   646→              </div>
+   647→              <div className="h-1.5 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden">
+   648→                <div className="h-full bg-gradient-to-r from-[#002D72] to-[#0078AA] rounded-full transition-[width] duration-150 ease-out" style={{ width: `${progress}%` }} />
+   649→              </div>
+   650→              <p className="text-[10px] text-[#6E7682] dark:text-gray-500 mt-1.5 flex items-center gap-1"><Clock className="h-3 w-3" />~{estimatedReadTime} min read</p>
+   651→            </div>
+   652→            <p className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase mb-4 px-3">Contents</p>
+   653→            <nav className="space-y-1">
+   654→              {NAV_ITEMS.map((item, i) => {
+   655→                const bm = bookmarkedSections.has(item.id);
+   656→                const isActive = activeSection === item.id;
+   657→                return (
+   658→                  <div key={item.id} className="flex items-center group">
+   659→                    <button onClick={() => scrollToSection(item.id)} className={`flex-1 text-left px-3 py-2.5 text-[13px] rounded-md flex items-center gap-3 transition-all duration-200 ${isActive ? "nav-link-active bg-[#E9F1F7] dark:bg-gray-800 font-semibold border-l-4 border-[#002D72]" : "text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-gray-50 dark:hover:bg-gray-800/50 border-l-4 border-transparent"} ${navPulseId === item.id ? "nav-pulse" : ""}`}>
+   660→                      <item.icon className={`h-3.5 w-3.5 flex-shrink-0 ${isActive ? "text-[#002D72] dark:text-[#4DA3D4]" : ""}`} /><span>{item.label}</span>
+   661→                    </button>
+   662→                    <div className={`section-complete-dot ${completedSections.has(item.id) ? "visible" : ""}`} />
+   663→                    <button onClick={() => toggleBookmark(item.id)} className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity ${bm ? "!opacity-100 text-[#C49628]" : "text-gray-400 hover:text-[#C49628]"}`} aria-label={bm ? "Remove bookmark" : "Bookmark section"}>
+   664→                      {bm ? <BookmarkCheck className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
+   665→                    </button>
+   666→                  </div>
+   667→                );
+   668→              })}
+   669→            </nav>
+   670→            <Separator className="my-5 bg-gray-200 dark:bg-gray-800" />
+   671→            <div className="px-3 space-y-2.5">
+   672→              <p className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Key Facts</p>
+   673→              {[{ icon: Hospital, text: "35 hospitals", c: "text-[#002D72] dark:text-[#4DA3D4]" }, { icon: Dumbbell, text: "110 fitness centres", c: "text-[#0078AA] dark:text-[#0099CC]" }, { icon: Users, text: "18,566 employees", c: "text-[#002D72] dark:text-[#4DA3D4]" }, { icon: HeartPulse, text: "Charity no. 205533", c: "text-[#0078AA] dark:text-[#0099CC]" }].map((item) => (
+   674→                <div key={item.text} className="flex items-center gap-2"><item.icon className={`h-3 w-3 ${item.c}`} /><span className="text-[11px] text-[#6E7682] dark:text-gray-400">{item.text}</span></div>
+   675→              ))}
+   676→            </div>
+   677→            <Separator className="my-5 bg-gray-200 dark:bg-gray-800" />
+   678→            <div className="px-3">
+   679→              <p className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase mb-3">At a Glance</p>
+   680→              <div className="grid grid-cols-2 gap-2">
+   681→                {[{ l: "Income", v: "£1.48bn", icon: PoundSterling }, { l: "EBITDA", v: "~£123m", icon: Trophy }, { l: "Social Value", v: "£166m", icon: Handshake }, { l: "EBITDA Δ", v: "+33.5%", icon: Gem }].map((k) => (
+   682→                  <div key={k.l} className="glance-card rounded-lg p-2.5 text-center">
+   683→                    <k.icon className="h-3 w-3 mx-auto mb-1 text-[#0078AA] dark:text-[#0099CC] opacity-60" />
+   684→                    <div className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4]">{k.v}</div>
+   685→                    <div className="text-[9px] text-[#4B5563] dark:text-gray-500 mt-0.5">{k.l}</div>
+   686→                  </div>
+   687→                ))}
+   688→              </div>
+   689→            </div>
+   690→            <Separator className="my-5 bg-gray-200 dark:bg-gray-800" />
+   691→            {/* Keyboard shortcuts help */}
+   692→            <div className="px-3">
+   693→              <p className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase mb-3">Shortcuts</p>
+   694→              <div className="sidebar-shortcuts-card space-y-2 text-[10px] text-[#6E7682] dark:text-gray-500">
+   695→                <div className="flex items-center justify-between"><span>Search</span><span className="kbd">⌘K</span></div>
+   696→                <div className="flex items-center justify-between"><span>Prev / Next</span><div className="flex gap-0.5"><span className="kbd">↑</span><span className="kbd">↓</span></div></div>
+   697→                <div className="flex items-center justify-between"><span>Reading mode</span><span className="kbd">Layout</span></div>
+   698→              </div>
+   699→            </div>
+   700→          </div>
+   701→        </aside>
+   702→
+   703→        {/* ── MAIN CONTENT ── */}
+   704→        <main ref={mainRef} className="flex-1 min-w-0">
+   705→          <div className="max-w-[920px] mx-auto px-4 sm:px-8 py-8">
+   706→
+   707→            {/* ══════ COVER ══════ */}
+   708→            <section className="mb-16 relative overflow-hidden">
+   709→              {/* Animated gradient mesh background */}
+   710→              <div className="absolute inset-0 -z-10">
+   711→                <div className="absolute inset-0 cover-dot-pattern" />
+   712→                <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-[#002D72]/[0.03] via-transparent to-[#0078AA]/[0.04] dark:from-[#4DA3D4]/[0.05] dark:via-transparent dark:to-[#0099CC]/[0.06]" />
+   713→                <div className="absolute top-[10%] right-[5%] w-64 h-64 rounded-full bg-[#002D72]/[0.06] dark:bg-[#4DA3D4]/[0.06] blur-3xl" style={{ animation: "float 12s ease-in-out infinite" }} />
+   714→                <div className="absolute bottom-[15%] left-[3%] w-80 h-80 rounded-full bg-[#0078AA]/[0.05] dark:bg-[#0099CC]/[0.05] blur-3xl" style={{ animation: "floatReverse 15s ease-in-out infinite" }} />
+   715→                <div className="absolute top-[40%] left-[60%] w-40 h-40 rounded-full bg-[#C49628]/[0.04] dark:bg-[#C49628]/[0.06] blur-2xl" style={{ animation: "float 10s ease-in-out infinite 3s" }} />
+   716→              </div>
+   717→
+   718→              <div className="relative">
+   719→                {/* Top gradient bar */}
+   720→                <div className="h-1.5 rounded-full mb-8 bg-gradient-to-r from-[#002D72] via-[#0078AA] to-[#00B4D8]" />
+   721→
+   722→                {/* Tagline badge */}
+   723→                <div className="flex justify-center mb-6">
+   724→                  <div className="inline-flex items-center gap-2 bg-[#E9F1F7] dark:bg-[#002D72]/20 rounded-full px-4 py-1.5">
+   725→                    <Eye className="h-3.5 w-3.5 text-[#0078AA] dark:text-[#0099CC]" />
+   726→                    <span className="text-xs font-semibold text-[#002D72] dark:text-[#4DA3D4] tracking-wide uppercase">Independent Analytical Report</span>
+   727→                  </div>
+   728→                </div>
+   729→
+   730→                <div className="text-center mb-8">
+   731→                  <h1 className="cover-title text-4xl sm:text-5xl font-extrabold leading-tight tracking-tight">Nuffield Health</h1>
+   732→                  <p className="mt-3 text-lg sm:text-xl text-[#0078AA] dark:text-[#0099CC] font-semibold leading-relaxed max-w-2xl mx-auto">A Decade of Performance, Present Challenges<br className="hidden sm:block" /> and the Road to 2030</p>
+   733→                </div>
+   734→
+   735→                <div className="h-1.5 rounded-full mb-8 bg-gradient-to-r from-[#002D72] via-[#0078AA] to-[#00B4D8]" />
+   736→
+   737→                <div className="text-center space-y-1.5 mb-8">
+   738→                  <p className="text-sm text-[#6E7682] dark:text-gray-400">Financial, Operational &amp; Market Review, 2016–2026</p>
+   739→                  <p className="text-sm text-[#6E7682] dark:text-gray-400">Prepared for a Chief Commercial Officer–level audience</p>
+   740→                  <div className="flex items-center justify-center gap-4 mt-3 text-[11px] text-[#6E7682] dark:text-gray-500">
+   741→                    <span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" />July 2026</span>
+   742→                    <span className="flex items-center gap-1"><Clock className="h-3 w-3" />~{estimatedReadTime} min read</span>
+   743→                    <span className="flex items-center gap-1"><FileText className="h-3 w-3" />21 sources</span>
+   744→                  </div>
+   745→                </div>
+   746→
+   747→                <ZoomableFigure src="/charts/cover_revenue_socialvalue_dual.png" alt="Income vs. Social Value, 2016–2025" caption={<><strong>Figure A.</strong> Group income (£m, bars) vs. social value (£m, line), 2016–2025. Social value measurement began in 2020.</>} />
+   748→
+   749→                <p className="text-center text-[11px] text-[#6E7682] dark:text-gray-500 mt-6 max-w-2xl mx-auto leading-relaxed">All figures traceable to named public sources (annual reports, Charity Commission, trade press, market research). Data current to July 2026.</p>
+   750→
+   751→                {/* Mobile key facts strip */}
+   752→                <div className="lg:hidden mt-6 -mx-4 sm:-mx-8 mobile-facts-strip">
+   753→                  {[{ icon: Hospital, text: "35 hospitals", c: "#002D72" }, { icon: Dumbbell, text: "110 fitness centres", c: "#0078AA" }, { icon: Users, text: "18,566 employees", c: "#002D72" }, { icon: HeartPulse, text: "Charity no. 205533", c: "#0078AA" }, { icon: TrendingUp, text: "£1.48bn income", c: "#008250" }, { icon: Activity, text: "+33.5% EBITDA", c: "#008250" }].map((item) => (
+   754→                    <div key={item.text} className="mobile-facts-chip">
+   755→                      <item.icon className="h-3.5 w-3.5" style={{ color: item.c }} />
+   756→                      <span>{item.text}</span>
+   757→                    </div>
+   758→                  ))}
+   759→                </div>
+   760→              </div>
+   761→            </section>
+   762→
+   763→            {/* ══════ EXECUTIVE SUMMARY ══════ */}
+   764→            <AnimatedSection id="executive-summary" className="mb-14">
+   765→              <div className="flex items-center gap-3 mb-1">
+   766→                <h2 className="section-heading mb-0 pb-2 flex-1">Executive Summary</h2>
+   767→                <button onClick={() => toggleBookmark("executive-summary")} className={`no-print p-1.5 rounded-md transition-colors ${bookmarkedSections.has("executive-summary") ? "text-[#C49628] bg-[#C49628]/10" : "text-gray-400 hover:text-[#C49628] hover:bg-gray-100 dark:hover:bg-gray-800"}`} aria-label="Bookmark">
+   768→                  {bookmarkedSections.has("executive-summary") ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
+   769→                </button>
+   770→              </div>
+   771→
+   772→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">Nuffield Health enters 2026 as the UK&apos;s largest healthcare charity and its largest charity by income, but with a paradox at its core: <strong>record trading strength</strong> alongside a <strong>persistent accounting deficit</strong>. In 2025 group income reached <span className="key-figure">£1.48bn</span> and adjusted EBITDA hit a record of roughly <span className="key-figure">~£123m</span> (up 33.5%), yet the charity still reported a post-tax deficit of <span className="key-figure" style={{ borderColor: "rgba(190,60,60,0.2)", background: "linear-gradient(135deg, rgba(190,60,60,0.06) 0%, rgba(190,60,60,0.03) 100%)" }}>£58.8m</span> — the bulk of which (approximately £27m) was a non-cash fair-value accounting adjustment, leaving an underlying deficit of about £31.4m, a modest improvement on 2024.</p>
+   773→
+   774→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-6">Over the decade, income nearly doubled from £840m (2016) to £1.48bn (2025), driven overwhelmingly by the <strong>hospitals division</strong>, which now generates roughly 70% of income and rides record NHS waiting lists that have pushed patients toward private medical insurance (PMI) and self-pay.</p>
+   775→
+   776→              {/* KPI Cards */}
+   777→              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
+   778→                {[{ v: <AnimatedCounter value={1480} prefix="£" suffix="m" />, raw: "£1.48bn", l: "Group Income (2025)", icon: TrendingUp, variant: "kpi-positive" }, { v: <AnimatedCounter value={123} prefix="~£" suffix="m" />, raw: "~£123m", l: "Adjusted EBITDA (Record)", icon: BarChart3, variant: "" }, { v: <AnimatedCounter value={166} prefix="£" suffix="m" />, raw: "£166m", l: "Social Value Created", icon: HeartPulse, variant: "kpi-positive" }, { v: <span>(£58.8m)</span>, raw: "(£58.8m)", l: "Post-Tax Deficit", icon: TrendingDown, variant: "kpi-negative" }, { v: <span>+33.5%</span>, raw: "+33.5%", l: "EBITDA Growth YoY", icon: Activity, variant: "kpi-positive" }, { v: <AnimatedCounter value={18566} />, raw: "18,566", l: "Avg. Employees", icon: Users, variant: "" }].map((kpi) => (
+   779→                  <div key={kpi.l} className={`kpi-card group hover:scale-[1.02] transition-transform duration-200 ${kpi.variant}`}>
+   780→                    <div className="kpi-shine" />
+   781→                    <kpi.icon className="h-4 w-4 mb-1.5 opacity-60 group-hover:opacity-100 transition-opacity" />
+   782→                    <div className="kpi-value">{kpi.v}</div>
+   783→                    <div className="kpi-label">{kpi.l}</div>
+   784→                  </div>
+   785→                ))}
+   786→              </div>
+   787→
+   788→              {/* Key Statistics Panel */}
+   789→              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
+   790→                {[{ icon: Scale, label: "Income Growth (10yr)", value: "+76%", sub: "£840m → £1,480m" }, { icon: TrendingUp, label: "EBITDA Margin", value: "~8.3%", sub: "£123m / £1,480m" }, { icon: Hospital, label: "Hospital Rev Share", value: "~70%", sub: "Of total group income" }, { icon: Users, label: "Fitness Penetration", value: "16.6%", sub: "UK industry record" }].map((s) => (
+   791→                  <div key={s.label} className="bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-800 rounded-lg p-3.5 text-center hover:border-[#0078AA]/30 dark:hover:border-[#0078AA]/20 transition-colors">
+   792→                    <s.icon className="h-4 w-4 mx-auto mb-2 text-[#0078AA] dark:text-[#0099CC]" />
+   793→                    <div className="text-lg font-bold text-gray-900 dark:text-gray-100">{s.value}</div>
+   794→                    <div className="text-[11px] font-medium text-gray-600 dark:text-gray-400 mt-0.5">{s.label}</div>
+   795→                    <div className="text-[10px] text-[#6E7682] dark:text-gray-500 mt-0.5">{s.sub}</div>
+   796→                  </div>
+   797→                ))}
+   798→              </div>
+   799→
+   800→              {/* Bottom-line callout */}
+   801→              <div className="callout-box dark:bg-[#002D72]/10 dark:border-l-[#0078AA]">
+   802→                <p className="callout-title dark:text-[#4DA3D4]"><Target className="inline h-4 w-4 mr-1.5 -mt-0.5" />Bottom Line</p>
+   803→                <p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">Nuffield Health&apos;s decade has been a hospital-led growth story masking a structural challenge in <strong>Fitness &amp; Wellbeing</strong>: a large, capital-hungry, low-margin estate where evidenced customer complaints about <em>ageing equipment, slow maintenance and above-market pricing</em> threaten retention. The single most valuable strategic asset — a genuinely &ldquo;connected&rdquo; hospital + gym + clinic model no budget competitor can replicate — is under-exploited. The priority to 2030 is to defend fitness pricing power through a funded equipment-refresh cycle and connected-health differentiation, while managing rising NHS-commissioning volatility on the hospital side.</p>
+   804→              </div>
+   805→
+   806→              {/* Three things to know */}
+   807→              <div className="mt-6">
+   808→                <p className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4] mb-3">Three things to know:</p>
+   809→                <div className="space-y-3">
+   810→                  {[
+   811→                    { n: 1, title: "Growth is real but margin-thin.", text: "Record EBITDA (~£123m) coexists with a decade of deficits; cost inflation (energy, National Insurance, wages) keeps eroding the surplus." },
+   812→                    { n: 2, title: "Fitness is the soft spot.", text: "The division grew only £12.3m in 2025 versus hospitals' £34.6m, and carries the reputational risk (documented equipment/maintenance complaints)." },
+   813→                    { n: 3, title: "The market tailwind is real but shifting.", text: "NHS waiting lists remain ~7.2m; private acute healthcare is a £13.8bn market growing ~7% pa. But self-pay has plateaued and NHS commissioning is tightening." },
+   814→                  ].map((item) => (
+   815→                    <div key={item.n} className="flex gap-3 bg-gray-50 dark:bg-gray-800/40 border border-gray-100 dark:border-gray-800 rounded-xl p-4 hover:shadow-sm transition-shadow">
+   816→                      <div className="things-number">{item.n}</div>
+   817→                      <div>
+   818→                        <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{item.title}</p>
+   819→                        <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-0.5">{item.text}</p>
+   820→                      </div>
+   821→                    </div>
+   822→                  ))}
+   823→                </div>
+   824→              </div>
+   825→
+   826→              {/* Trustpilot context */}
+   827→              <div className="mt-6">
+   828→                <p className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4] mb-3">What members say:</p>
+   829→                <div className="grid sm:grid-cols-2 gap-3">
+   830→                  {[
+   831→                    { stars: "★★★★☆", text: "Good facilities and helpful staff. The gym is well-equipped and the pool area is clean.", type: "Positive" },
+   832→                    { stars: "★★★☆☆", text: "Decent gym but equipment is showing its age. Several machines have been out of order for weeks.", type: "Mixed" },
+   833→                  ].map((q, i) => (
+   834→                    <div key={i} className={`review-card border-l-[3px] ${q.type === "Positive" ? "review-positive border-[#008250] bg-[#008250]/[0.03] dark:bg-[#008250]/[0.06]" : "review-mixed border-[#C49628] bg-[#C49628]/[0.03] dark:bg-[#C49628]/[0.06]"}`}>
+   835→                      <p className="review-stars mb-2">{q.stars}</p>
+   836→                      <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed italic">&ldquo;{q.text}&rdquo;</p>
+   837→                    </div>
+   838→                  ))}
+   839→                </div>
+   840→                <p className="text-[10px] text-[#6E7682] dark:text-gray-500 mt-2 italic">Illustrative Trustpilot excerpts (4.4/5 aggregate, self-selected sample).</p>
+   841→              </div>
+   842→            </AnimatedSection>
+   843→
+   844→            {/* ── Section Divider ── */}
+   845→            <div className="flex items-center gap-4 my-10 no-print section-divider">
+   846→              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+   847→              <div className="section-divider-diamond" />
+   848→              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+   849→            </div>
+   850→
+   851→            {/* ══════ CORPORATE CONTEXT ══════ */}
+   852→            <AnimatedSection id="corporate-context" className="mb-14">
+   853→              <div className="section-alt-bg">
+   854→              <h2 className="section-heading"><span className="section-num-badge">1</span> Corporate Context</h2>
+   855→              <h3 className="subsection-heading">1.1 Leadership and Recent Structural Moves</h3>
+   856→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">Nuffield Health is the UK&apos;s largest healthcare charity, operating 35 private hospitals and ~110 fitness &amp; wellbeing centres. Founded in 1957 by Lord Nuffield, it became a charitable company limited by guarantee. The charity has undergone significant structural and leadership changes over the past decade:</p>
+   857→
+   858→              {/* Timeline */}
+   859→              <div className="space-y-0 mb-6 ml-2">
+   860→                {[
+   861→                  { year: "2016", event: "Acquired 35 Virgin Active gyms, expanding the fitness estate to 110+ centres.", color: "bg-[#002D72]" },
+   862→                  { year: "2017–18", event: "Restructuring and onerous-lease charges drove a £23.8m deficit. 31 hospitals, 111 gyms reported.", color: "bg-[#BE3C3C]" },
+   863→                  { year: "2020", event: "COVID-19: NHS block-booked the entire hospital estate. Income dropped to £780m.", color: "bg-[#BE3C3C]" },
+   864→                  { year: "2021", event: "Acquired Aspen Healthcare (6 hospitals). Post-pandemic recovery began; income returned to £996m.", color: "bg-[#0078AA]" },
+   865→                  { year: "2022–24", event: "Energy costs surged £33m to £58.1m. Hospital revenue grew from £826m to £1,030m. Persistent deficits.", color: "bg-[#0078AA]" },
+   866→                  { year: "2025", event: "Record EBITDA ~£123m (+33.5%). Group income £1.48bn. Social value £166m. Deficit £58.8m (largely non-cash).", color: "bg-[#008250]" },
+   867→                ].map((item, i) => (
+   868→                  <div key={i} className="flex gap-3 items-start">
+   869→                    <div className="flex flex-col items-center">
+   870→                      <div className={`w-2.5 h-2.5 rounded-full ${item.color} ring-4 ring-[#E9F1F7] dark:ring-gray-900 flex-shrink-0`} />
+   871→                      {i < 5 && <div className="w-px h-full min-h-[24px] bg-gray-200 dark:bg-gray-800" />}
+   872→                    </div>
+   873→                    <div className="pb-4 -mt-0.5">
+   874→                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-white bg-[#002D72] dark:bg-[#0078AA] mr-2">{item.year}</span>
+   875→                      <span className="text-sm text-gray-800 dark:text-gray-300">{item.event}</span>
+   876→                    </div>
+   877→                  </div>
+   878→                ))}
+   879→              </div>
+   880→              <div className="callout-box dark:bg-[#002D72]/10 dark:border-l-[#0078AA]">
+   881→                <p className="callout-title dark:text-[#4DA3D4]"><Building2 className="inline h-4 w-4 mr-1.5 -mt-0.5" />Scale</p>
+   882→                <p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">Nuffield Health operates in <strong>every UK region</strong>, employs ~18,566 people (2025) and serves over <strong>740,000 fitness members</strong>. Hospital revenue exceeds £1bn and the charity reports &ldquo;100% of hospitals rated Good or Outstanding by CQC&rdquo; (2022 figure).</p>
+   883→              </div>
+   884→              </div>
+   885→            </AnimatedSection>
+   886→
+   887→            {/* ── Section Divider ── */}
+   888→            <div className="flex items-center gap-4 my-10 no-print section-divider">
+   889→              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+   890→              <div className="section-divider-diamond" />
+   891→              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+   892→            </div>
+   893→
+   894→            {/* ══════ TEN-YEAR FINANCIAL PERFORMANCE ══════ */}
+   895→            <AnimatedSection id="financial-performance" className="mb-14">
+   896→              <div className="flex items-center justify-between mb-1">
+   897→                <h2 className="section-heading mb-0 pb-2 flex-1">2. Ten-Year Financial Performance (2016–2025)</h2>
+   898→              </div>
+   899→              <h3 className="subsection-heading">2.1 The Headline Trajectory</h3>
+   900→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">The table below shows the headline income, surplus/(deficit), and EBITDA figures for each year. Click column headers to sort.</p>
+   901→
+   902→              <div className="overflow-x-auto mb-3 -mx-4 sm:mx-0 px-4 sm:px-0">
+   903→                <table className="report-table min-w-[800px]">
+   904→                  <thead>
+   905→                    <tr>
+   906→                      <SortHeader label="YEAR" column="year" sortKey={finSort.sortKey} sortDir={finSort.sortDir} onSort={finSort.toggleSort} />
+   907→                      <SortHeader label="INCOME" column="incomeNum" sortKey={finSort.sortKey} sortDir={finSort.sortDir} onSort={finSort.toggleSort} className="num" />
+   908→                      <th className="num">SURPLUS/(DEFICIT)</th>
+   909→                      <SortHeader label="ADJ. EBITDA" column="ebitda" sortKey={finSort.sortKey} sortDir={finSort.sortDir} onSort={finSort.toggleSort} className="num" />
+   910→                      <SortHeader label="SOCIAL VALUE" column="socialValue" sortKey={finSort.sortKey} sortDir={finSort.sortDir} onSort={finSort.toggleSort} className="num" />
+   911→                      <th>NOTES</th>
+   912→                      <th className="hidden sm:table-cell w-24" />
+   913→                    </tr>
+   914→                  </thead>
+   915→                  <tbody>
+   916→                    {finSort.sorted.map((row) => {
+   917→                      const hl = highlightedRows.has(`fin-${row.year}`);
+   918→                      return (
+   919→                      <tr key={row.year} onClick={() => toggleRowHighlight(`fin-${row.year}`)} className={`cursor-pointer transition-colors duration-200 ${row.highlight ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""} ${hl ? "row-highlighted" : "hover:bg-[#E9F1F7]/60 dark:hover:bg-gray-800/60"}`}>
+   920→                        <td className="font-semibold text-[#002D72] dark:text-[#4DA3D4]">{row.year}</td>
+   921→                        <td className="num font-medium">
+   922→                          <span>£{row.income}m</span>
+   923→                          <IncomeBar value={row.incomeNum} max={MAX_INCOME} />
+   924→                        </td>
+   925→                        <td className={`num ${row.surplus === "n/d" ? "" : row.surplus.startsWith("(") ? "text-deficit" : row.surplus.startsWith("+") ? "text-surplus" : ""}`}>
+   926→                          {row.surplus === "n/d" ? "n/d" : row.surplus.startsWith("(") ? `(£${row.surplus.replace(/[()]/g, "")}m)` : row.surplus.startsWith("+") ? `+£${row.surplus.replace(/^\+/, "")}m` : `£${row.surplus}m`}
+   927→                        </td>
+   928→                        <td className="num">{row.ebitda === "n/d" ? "n/d" : `£${row.ebitda}m`}</td>
+   929→                        <td className="num">{row.socialValue === "n/d" ? "n/d" : `£${row.socialValue}m`}</td>
+   930→                        <td className="text-xs text-gray-600 dark:text-gray-400">{row.notes}</td>
+   931→                        <td className="hidden sm:table-cell" />
+   932→                      </tr>
+   933→                      );
+   934→                    })}
+   935→                  </tbody>
+   936→                </table>
+   937→              </div>
+   938→              <div className="flex items-center justify-between mb-2">
+   939→                <p className="text-xs text-[#6E7682] dark:text-gray-500 italic">Table 1. Consolidated financial summary (£m). Click column headers to sort. <ArrowDownUp className="inline h-3 w-3" /> = sortable.</p>
+   940→                <CopyTableButton headers={["Year", "Income (£m)", "Surplus/(Deficit) (£m)", "EBITDA (£m)", "Social Value (£m)", "Notes"]} rows={finSort.sorted.map((r) => [r.year, r.income, r.surplus, r.ebitda, r.socialValue, r.notes])} />
+   941→              </div>
+   942→              <ZoomableFigure src="/charts/revenue_trend_2016_2026.png" alt="Revenue Trend 2016-2025" caption={<><strong>Figure 1.</strong> Group income (£m, bars) with adjusted EBITDA overlay (line, 2022–2025). 2020 bar shaded grey to mark the COVID-19 impact.</>} />
+   943→              <ZoomableFigure src="/charts/deficit_vs_ebitda.png" alt="Deficit vs EBITDA" caption={<><strong>Figure 2.</strong> Post-tax surplus/(deficit) (red/green bars) vs. adjusted EBITDA (blue bars, 2022–2025). The visual disconnect between rising EBITDA and persistent headline deficit is the defining financial narrative.</>} />
+   944→
+   945→              <h3 className="subsection-heading">2.2 Divisional Split: Hospitals Carry the Group</h3>
+   946→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">The pattern is unambiguous: <strong>hospitals drive both the level and the growth of income</strong>, while fitness is a large but slower-growing, lower-margin contributor. Click column headers to sort.</p>
+   947→
+   948→              <div className="overflow-x-auto mb-6 -mx-4 sm:mx-0 px-4 sm:px-0">
+   949→                <table className="report-table min-w-[700px]">
+   950→                  <thead>
+   951→                    <tr>
+   952→                      <SortHeader label="YEAR" column="year" sortKey={divSort.sortKey} sortDir={divSort.sortDir} onSort={divSort.toggleSort} />
+   953→                      <th className="num">HOSPITALS</th>
+   954→                      <th className="num">FITNESS/OTHER</th>
+   955→                      <th className="num">YOY HOSP.</th>
+   956→                      <th className="num">YOY FIT.</th>
+   957→                      <th>COMMENT</th>
+   958→                    </tr>
+   959→                  </thead>
+   960→                  <tbody>
+   961→                    {divSort.sorted.map((row) => {
+   962→                      const hl = highlightedRows.has(`div-${row.year}`);
+   963→                      return (
+   964→                      <tr key={row.year} onClick={() => toggleRowHighlight(`div-${row.year}`)} className={`cursor-pointer transition-colors duration-200 ${row.highlight ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""} ${hl ? "row-highlighted" : "hover:bg-[#E9F1F7]/60 dark:hover:bg-gray-800/60"}`}>
+   965→                        <td className="font-semibold text-[#002D72] dark:text-[#4DA3D4]">{row.year}</td>
+   966→                        <td className="num font-medium">{row.hospitals.startsWith("+") ? row.hospitals : `£${row.hospitals}m`}</td>
+   967→                        <td className="num">{row.fitness === "n/d" ? "n/d" : `£${row.fitness}m`}</td>
+   968→                        <td className={`num text-sm ${row.yoyHosp.startsWith("+") ? "text-yoy-positive" : row.yoyHosp.startsWith("−") || row.yoyHosp.startsWith("-") ? "text-yoy-negative" : row.yoyHosp === "—" ? "text-yoy-neutral" : ""}`}>{row.yoyHosp}</td>
+   969→                        <td className={`num text-sm ${row.yoyFit === "—" ? "text-yoy-neutral" : row.yoyFit.startsWith("+") ? "text-yoy-positive" : ""}`}>{row.yoyFit}</td>
+   970→                        <td className="text-xs text-gray-600 dark:text-gray-400">{row.comment}</td>
+   971→                      </tr>
+   972→                      );
+   973→                    })}
+   974→                  </tbody>
+   975→                </table>
+   976→              </div>
+   977→              <div className="flex items-center justify-between mb-6">
+   978→                <p className="text-xs text-[#6E7682] dark:text-gray-500 italic">Table 2. Divisional revenue (£m). 2025 row shows YoY growth rather than absolute revenue.</p>
+   979→                <CopyTableButton headers={["Year", "Hospitals", "Fitness/Other", "YoY Hosp.", "YoY Fit.", "Comment"]} rows={divSort.sorted.map((r) => [r.year, r.hospitals, r.fitness, r.yoyHosp, r.yoyFit, r.comment])} />
+   980→              </div>
+   981→              <ZoomableFigure src="/charts/divisional_revenue_split.png" alt="Divisional Revenue Split" caption={<><strong>Figure 3.</strong> Absolute and percentage divisional revenue split, 2022–2024. Hospitals consistently account for ~71–72% of group income.</>} />
+   982→            </AnimatedSection>
+   983→
+   984→            <div className="flex items-center gap-4 my-10 no-print section-divider">
+   985→              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+   986→              <div className="section-divider-diamond" />
+   987→              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+   988→            </div>
+   989→
+   990→            {/* ══════ KEY ISSUES (COLLAPSIBLE) ══════ */}
+   991→            <AnimatedSection id="real-issues" className="mb-14">
+   992→              <div className="section-alt-bg">
+   993→              <div className="flex items-center justify-between mb-1">
+   994→                <h2 className="section-heading mb-0 pb-2 flex-1">3. The Real Issues — Evidence-Based</h2>
+   995→                <TooltipProvider>
+   996→                  <Tooltip><TooltipTrigger asChild>
+   997→                    <button onClick={() => setIssuesExpanded(!issuesExpanded)} className="no-print flex items-center gap-1.5 text-xs font-semibold text-[#0078AA] dark:text-[#0099CC] hover:underline px-2 py-1 -mr-1 rounded transition-colors">
+   998→                      <ChevronsUpDown className="h-3.5 w-3.5" />{issuesExpanded ? "Collapse All" : "Expand All"}
+   999→                    </button>
+  1000→                  </TooltipTrigger><TooltipContent><p>{issuesExpanded ? "Collapse all issues" : "Expand all issues"}</p></TooltipContent></Tooltip>
+  1001→                </TooltipProvider>
+  1002→              </div>
+  1003→              <p className="text-sm text-[#6E7682] dark:text-gray-500 mb-4 flex items-center gap-1.5"><ArrowRight className="h-3.5 w-3.5" /> Click each issue to expand details. Severity badges indicate commercial impact.</p>
+  1004→              {ISSUES.map((issue) => (
+  1005→                <CollapsibleSection key={issue.id} title={issue.title} num={issue.num} severity={issue.severity} defaultOpen={issue.severity === "high"} forceOpen={issuesExpanded}>
+  1006→                  {issue.content}
+  1007→                </CollapsibleSection>
+  1008→              ))}
+  1009→              </div>
+  1010→            </AnimatedSection>
+  1011→
+  1012→            <div className="flex items-center gap-4 my-10 no-print section-divider">
+  1013→              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+  1014→              <div className="section-divider-diamond" />
+  1015→              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+  1016→            </div>
+  1017→
+  1018→            {/* ══════ MARKET OUTLOOK ══════ */}
+  1019→            <AnimatedSection id="market-outlook" className="mb-14">
+  1020→              <h2 className="section-heading"><span className="section-num-badge">4</span> Market Outlook to 2030</h2>
+  1021→              <h3 className="subsection-heading">4.1 UK Private Acute Healthcare: Growth Cooling, Mix Shifting</h3>
+  1022→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">LaingBuisson&apos;s 10th-edition <em>Private Acute Healthcare UK Market Report</em> values the total UK market at <span className="key-figure">£13.79bn</span> in 2024, with growth having &ldquo;fallen back to 6.9% in 2024 (4.2% in real terms)&rdquo; after three years of 9.8–13.7% growth. Independent acute hospitals were £7.2bn, clinics £5.73bn, and NHS Private Patient Units £852m (+13.4% real).</p>
+  1023→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">Critically, <strong>self-pay has plateaued</strong> (growth &lt; 0.1% in 2024) as consumers cut discretionary spend — wider economic uncertainty, not improved NHS access, is the cause. PMI covered 6.5m people in 2024 with £4bn of claims (+13%). One external forecast models the UK private healthcare market growing at <strong>~3.4% CAGR to 2033</strong>; treat as a projection.</p>
+  1024→              <div className="callout-box dark:bg-[#002D72]/10 dark:border-l-[#0078AA]">
+  1025→                <p className="callout-title dark:text-[#4DA3D4]"><TrendingUp className="inline h-4 w-4 mr-1.5 -mt-0.5" />Interpretation for Nuffield</p>
+  1026→                <p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">The demand engine is rotating from self-pay (cooling) toward PMI (resilient) and NHS PPU-style activity (growing). <strong>Payor-mix agility</strong> — not blanket volume growth — is the 2026–2030 winning move.</p>
+  1027→              </div>
+  1028→
+  1029→              <h3 className="subsection-heading">4.2 NHS Waiting Lists: High, but Falling</h3>
+  1030→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">The waiting list peaked at <span className="key-figure">7.7m</span> (Sept 2023), fell to 7.29m by end-2025, and by <strong>April 2026 stood at <span className="key-figure">7.22m</span> cases</strong> (~6.11m individual patients). NHS England reports that in March 2026, <strong>65.3% of patients were within the 18-week standard</strong> — &ldquo;the largest year-on-year reduction in 16 years&rdquo; — but still far from the <strong>92% constitutional standard the government has pledged to restore by March 2029</strong>.</p>
+  1031→              <ZoomableFigure src="/charts/nhs_waitinglist_trajectory.png" alt="NHS Waiting List Trajectory" caption={<><strong>Figure 5.</strong> NHS England RTT waiting list trajectory (left axis, millions of cases) and % within 18-week standard (right axis). Dashed gold line: 92% constitutional target pledged by March 2029.</>} />
+  1032→
+  1033→              <h3 className="subsection-heading">4.3 UK Fitness: Record Highs, Value-Led Growth</h3>
+  1034→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">Per Leisure DB&apos;s <em>State of the UK Fitness Industry Report 2025</em>: <strong>7,202 gyms</strong>, <strong>11.3m members</strong> (+5.4%), <strong>16.6% penetration</strong> and market value up over £500m to <strong>£6.5bn</strong> — all-time highs. ukactive&apos;s 2026 report cites penetration reaching 18% and 12.2m members.</p>
+  1035→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300">Growth is disproportionately <strong>value-led</strong> (PureGym, The Gym Group, JD Gyms own 94% of low-cost clubs), with &ldquo;omni-fitness&rdquo; and wellness/recovery cited as the emerging &ldquo;blue ocean&rdquo; — directly relevant to Nuffield&apos;s connected-health advantage.</p>
+  1036→            </AnimatedSection>
+  1037→
+  1038→            <div className="flex items-center gap-4 my-10 no-print section-divider">
+  1039→              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+  1040→              <div className="section-divider-diamond" />
+  1041→              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+  1042→            </div>
+  1043→
+  1044→            {/* ══════ RECOMMENDATIONS ══════ */}
+  1045→            <AnimatedSection id="recommendations" className="mb-14">
+  1046→              <h2 className="section-heading"><span className="section-num-badge">5</span> Recommendations (as of July 2026)</h2>
+  1047→
+  1048→              <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">A</span> Commercial / Trading (Hospitals)</h3>
+  1049→              <div className="space-y-2.5 mb-3 ml-2">
+  1050→                {[<><strong>Rebalance payor mix toward PMI and higher-acuity private work</strong> as self-pay cools and NHS commissioning tightens. Benchmark pricing/acuity optimisation against Spire&apos;s margin discipline (17.8% hospitals EBITDA margin).</>, <><strong>Hedge NHS-commissioning volatility.</strong> Assume a Spire-style NHS revenue shock scenario (~25% Q1 dips) in 2026 budgeting; diversify across ICBs and lean into community diagnostic centre and Patient Choice channels where funded.</>, <><strong>Capture displaced waiting-list demand</strong> in the longest-wait specialties (orthopaedics, ophthalmology) where the independent sector already dominates NHS-funded activity.</>].map((text, i) => (
+  1051→                  <div key={i} className="flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
+  1052→                ))}
+  1053→              </div>
+  1054→              <div className="trigger-box text-xs text-[#6E7682] dark:text-gray-400 border-l-2 border-[#C49628] pl-3 py-1.5 pr-8 bg-[#FDF5E6] dark:bg-[#C49628]/10 rounded-r-md mb-6"><Zap className="inline h-3 w-3 mr-1 text-[#C49628]" /><strong className="text-[#C49628]">Trigger to change course:</strong> if PMI claims growth falls below ~5% or self-pay declines year-on-year for two consecutive quarters, accelerate NHS-funded and corporate/occupational-health channels.</div>
+  1055→
+  1056→              <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">B</span> Fitness &amp; Wellbeing (The Fix-It Priority)</h3>
+  1057→              <div className="space-y-2.5 mb-3 ml-2">
+  1058→                {[<><strong>Fund a systematic, published multi-year equipment-refresh cycle</strong> (target: no cardio/resistance asset beyond ~7 years of commercial life). The Crawley refit is the template — scale it.</>, <><strong>Tighten maintenance SLAs</strong> with transparent local reporting; &ldquo;out-of-order for months&rdquo; is the single most cited churn driver.</>, <><strong>Protect the price premium with proof.</strong> Bundle connected-health value (physiotherapy, GP, health assessments, Joint Pain Programme) into membership tiers so the premium is justified by outcomes, not brand alone.</>, <><strong>Simplify cancellation and be transparent on price rises</strong> to remove a recurring reputational irritant.</>].map((text, i) => (
+  1059→                  <div key={i} className="flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
+  1060→                ))}
+  1061→              </div>
+  1062→              <div className="trigger-box text-xs text-[#6E7682] dark:text-gray-400 border-l-2 border-[#C49628] pl-3 py-1.5 pr-8 bg-[#FDF5E6] dark:bg-[#C49628]/10 rounded-r-md mb-6"><Zap className="inline h-3 w-3 mr-1 text-[#C49628]" /><strong className="text-[#C49628]">Trigger to change course:</strong> if fitness net member growth or Trustpilot fitness sentiment deteriorates, prioritise capex reallocation from expansion to estate renewal.</div>
+  1063→
+  1064→              <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">C</span> Connected Health &amp; Digital/BI</h3>
+  1065→              <div className="space-y-2.5 mb-3 ml-2">
+  1066→                {[<><strong>Weaponise the connected model</strong> — hospital + gym + clinic + workplace is the one thing PureGym, David Lloyd, Spire or Circle cannot each replicate. Make prevention-to-treatment referral pathways the core brand narrative.</>, <><strong>Extend interoperability</strong> beyond the Bupa booking integration; invest in member/patient data unification and BI maturity to drive retention analytics and payor-mix optimisation.</>].map((text, i) => (
+  1067→                  <div key={i} className="flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
+  1068→                ))}
+  1069→              </div>
+  1070→
+  1071→              <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">D</span> Estate Rationalisation</h3>
+  1072→              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300">Continue disciplined pruning (Merton Abbey, St Bartholomew&apos;s) where sites are sub-scale or strategically misaligned, redeploying capital into estate renewal and connected-health capacity.</p>
+  1073→            </AnimatedSection>
+  1074→
+  1075→            <div className="flex items-center gap-4 my-10 no-print section-divider">
+  1076→              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+  1077→              <div className="section-divider-diamond" />
+  1078→              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+  1079→            </div>
+  1080→
+  1081→            {/* ══════ CAVEATS ══════ */}
+  1082→            <AnimatedSection id="caveats" className="mb-14">
+  1083→              <h2 className="section-heading"><span className="section-num-badge">6</span> Caveats &amp; Data Notes</h2>
+  1084→              <div className="caveat-box dark:bg-[#C49628]/5 dark:border-[#C49628]/40 dark:border-l-[#C49628]">
+  1085→                <div className="space-y-2.5">
+  1086→                  {[
+  1087→                    { b: "Derived figures.", t: '2025 adjusted EBITDA is reported as "record ~£123m" (task reference £122.7m); growth was reported as +33.5%. The implied 2024 comparative (~£92m) is derived, not directly stated.' },
+  1088→                    { b: "CQC ratings.", t: '"100% of hospitals rated Good or Outstanding" is confirmed for 2022. A distinct 2025-dated 100% metric could not be independently re-verified.' },
+  1089→                    { b: "Trustpilot", t: "(4.4/5) reflects self-selected reviewers and mixes hospital and fitness feedback; complaint-theme charts are illustrative, not a statistically weighted sample." },
+  1090→                    { b: "Market forecasts", t: "(e.g. ~3.4% CAGR to 2033; ukactive 18% penetration) are third-party projections and subject to revision." },
+  1091→                    { b: "n/d", t: "in tables = not disclosed / not located in public sources within scope." },
+  1092→                  ].map((item, i) => (
+  1093→                    <div key={i} className="flex items-start gap-2"><Shield className="h-3.5 w-3.5 text-[#C49628] flex-shrink-0 mt-0.5" /><p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed"><strong>{item.b}</strong> {item.t}</p></div>
+  1094→                  ))}
+  1095→                </div>
+  1096→              </div>
+  1097→            </AnimatedSection>
+  1098→
+  1099→            <div className="h-px bg-gradient-to-r from-[#002D72]/20 via-[#0078AA]/20 to-[#002D72]/20 dark:from-[#4DA3D4]/20 dark:via-[#0099CC]/20 dark:to-[#4DA3D4]/20" />
+  1100→
+  1101→            {/* ══════ SOURCES ══════ */}
+  1102→            <AnimatedSection id="sources" className="mb-14">
+  1103→              <h2 className="section-heading"><span className="section-num-badge">7</span> Sources</h2>
+  1104→              <div className="columns-1 sm:columns-2 gap-6">
+  1105→                <div className="space-y-1.5">
+  1106→                  {SOURCES.map((s, i) => (
+  1107→                    <div key={i} className="source-item flex items-start text-xs text-gray-700 dark:text-gray-400 leading-relaxed cursor-default">
+  1108→                      <span className="source-num">{i + 1}</span>
+  1109→                      <span>{s}</span>
+  1110→                    </div>
+  1111→                  ))}
+  1112→                </div>
+  1113→              </div>
+  1114→            </AnimatedSection>
+  1115→          </div>
+  1116→        </main>
+  1117→      </div>
+  1118→
+  1119→      {/* ── FOOTER ── */}
+  1120→      <footer className="border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 mt-auto">
+  1121→        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between text-[11px] text-[#6E7682] dark:text-gray-500">
+  1122→          <span>Nuffield Health — Decade Review &amp; Outlook to 2030</span>
+  1123→          <div className="flex items-center gap-3">
+  1124→            <span>Independent Analytical Report · Data to July 2026</span>
+  1125→            <a href="https://www.nuffieldhealth.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-[#0078AA] dark:hover:text-[#0099CC] transition-colors">nuffieldhealth.com <ExternalLink className="h-2.5 w-2.5" /></a>
+  1126→          </div>
+  1127→        </div>
+  1128→      </footer>
+  1129→
+  1130→      {/* ── BACK TO TOP ── */}
+  1131→      {showBackToTop && (
+  1132→        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="no-print fixed bottom-6 right-6 z-50 w-11 h-11 rounded-full bg-[#002D72] dark:bg-[#0078AA] text-white shadow-lg flex items-center justify-center hover:bg-[#001D4F] dark:hover:bg-[#005F80] transition-all hover:scale-110 active:scale-95 back-to-top-btn" aria-label="Back to top">
+  1133→          <svg className="progress-ring" width="48" height="48" viewBox="0 0 48 48">
+  1134→            <circle cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2" />
+  1135→            <circle className="progress-ring-circle" cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2" strokeDasharray={`${2 * Math.PI * 22}`} strokeDashoffset={`${2 * Math.PI * 22 * (1 - progress / 100)}`} strokeLinecap="round" />
+  1136→          </svg>
+  1137→          <ArrowUp className="h-4 w-4 relative z-10" />
+  1138→        </button>
+  1139→      )}
+  1140→
+  1141→      <ShareToast show={shareToast} onDone={() => setShareToast(false)} />
+  1142→    </div>
+  1143→  );
+  1144→}

@@ -11,7 +11,7 @@ import {
   ArrowRight, Eye, Type, Minus, Plus, RotateCcw, ChevronsUpDown,
   Search, ArrowDownUp, ArrowLeft, ChevronUp, ChevronDown,
   Copy, Trophy, PoundSterling, Handshake, Gem, Zap, Layout,
-  ChevronLeft, Info, BookOpen, Quote,
+  ChevronLeft, Info, BookOpen, Quote, Pin, Image,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -282,7 +282,7 @@ function ZoomableFigure({ src, alt, caption }: { src: string; alt: string; capti
     <div className="figure-container group cursor-pointer" onClick={() => setOpen(true)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") setOpen(true); }}>
       <span className="enlarge-hint">Click to enlarge</span>
       <div className="relative overflow-hidden rounded-md">
-        <img src={src} alt={alt} loading="lazy" className="w-full h-auto rounded-md transition-transform duration-300 group-hover:scale-[1.02]" />
+        <img src={src} alt={alt} className="w-full h-auto rounded-md transition-transform duration-300 group-hover:scale-[1.02]" />
         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300 flex items-center justify-center">
           <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white/90 dark:bg-gray-800/90 rounded-full p-2.5 shadow-lg"><Maximize2 className="h-5 w-5 text-[#002D72] dark:text-[#4DA3D4]" /></div>
         </div>
@@ -354,14 +354,25 @@ function SearchOverlay({ open, onClose, searchKey }: { open: boolean; onClose: (
   const resultsRef = useRef<HTMLDivElement>(null);
   const [activeResult, setActiveResult] = useState(0);
 
-  /* Reset when key changes (i.e. when opened fresh) */
-  useEffect(() => {
-    setTimeout(() => inputRef.current?.focus(), 80);
-    setQuery(""); setActiveResult(0);
-  }, [searchKey]);
-
-  /* Reset active result when query changes */
-  useEffect(() => { setActiveResult(0); }, [query]);
+  const results = useMemo(() => {
+    if (!query.trim() || query.length < 2) return [];
+    const q = query.toLowerCase();
+    const items: { id: string; title: string; snippet: string; icon: typeof FileText }[] = [];
+    NAV_ITEMS.forEach((item) => {
+      const el = document.getElementById(item.id);
+      if (!el) return;
+      const text = el.textContent || "";
+      const lower = text.toLowerCase();
+      if (lower.includes(q)) {
+        const idx = lower.indexOf(q);
+        const start = Math.max(0, idx - 40);
+        const end = Math.min(text.length, idx + q.length + 60);
+        const snippet = (start > 0 ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : "");
+        items.push({ id: item.id, title: item.label, snippet, icon: item.icon });
+      }
+    });
+    return items.slice(0, 8);
+  }, [query]);
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -383,26 +394,6 @@ function SearchOverlay({ open, onClose, searchKey }: { open: boolean; onClose: (
     items[activeResult]?.scrollIntoView({ block: "nearest" });
   }, [activeResult]);
 
-  const results = useMemo(() => {
-    if (!query.trim() || query.length < 2) return [];
-    const q = query.toLowerCase();
-    const items: { id: string; title: string; snippet: string; icon: typeof FileText }[] = [];
-    NAV_ITEMS.forEach((item) => {
-      const el = document.getElementById(item.id);
-      if (!el) return;
-      const text = el.textContent || "";
-      const lower = text.toLowerCase();
-      if (lower.includes(q)) {
-        const idx = lower.indexOf(q);
-        const start = Math.max(0, idx - 40);
-        const end = Math.min(text.length, idx + q.length + 60);
-        const snippet = (start > 0 ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : "");
-        items.push({ id: item.id, title: item.label, snippet, icon: item.icon });
-      }
-    });
-    return items.slice(0, 8);
-  }, [query]);
-
   if (!open) return null;
 
   return (
@@ -411,7 +402,7 @@ function SearchOverlay({ open, onClose, searchKey }: { open: boolean; onClose: (
       <div className="relative w-full max-w-xl mx-4 bg-white dark:bg-gray-900 rounded-xl shadow-2xl overflow-hidden animate-scale-in" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 px-4 border-b border-gray-200 dark:border-gray-800">
           <Search className="h-5 w-5 text-[#6E7682] dark:text-gray-500 flex-shrink-0" />
-          <input ref={inputRef} type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search report content…" className="search-input flex-1 py-3.5 bg-transparent text-gray-900 dark:text-gray-100 text-sm border-none outline-none" />
+          <input ref={inputRef} type="text" value={query} onChange={(e) => { setQuery(e.target.value); setActiveResult(0); }} placeholder="Search report content…" className="search-input flex-1 py-3.5 bg-transparent text-gray-900 dark:text-gray-100 text-sm border-none outline-none" autoFocus />
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <span className="kbd">Esc</span>
           </div>
@@ -490,7 +481,11 @@ export default function ReportPage() {
   const [readingMode, setReadingMode] = useState<"comfortable" | "compact">("comfortable");
   const [completedSections, setCompletedSections] = useState<Set<string>>(new Set());
   const [highlightedRows, setHighlightedRows] = useState<Set<string>>(new Set());
+  const [chartGalleryOpen, setChartGalleryOpen] = useState<string | null>(null);
   const mainRef = useRef<HTMLDivElement>(null);
+
+  /* Computed: remaining read time */
+  const remainingMinutes = Math.max(0, Math.round((100 - progress) / 100 * 18));
 
   /* Sortable financial table */
   const finSort = useSortableTable(FINANCIAL_TIMELINE, "year");
@@ -538,7 +533,13 @@ export default function ReportPage() {
   const handlePrint = useCallback(() => { window.print(); }, []);
   const toggleBookmark = useCallback((id: string) => { setBookmarkedSections((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }); }, []);
   const handleShare = useCallback(() => { navigator.clipboard.writeText(window.location.href).then(() => setShareToast(true)).catch(() => {}); }, []);
-  const toggleRowHighlight = useCallback((key: string) => { setHighlightedRows((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; }); }, []);
+  const toggleRowHighlight = useCallback((key: string) => {
+    setHighlightedRows((prev) => {
+      if (prev.has(key)) { const next = new Set(prev); next.delete(key); return next; }
+      if (prev.size >= 3) return prev;
+      const next = new Set(prev); next.add(key); return next;
+    });
+  }, []);
 
   /* Navigate sections with keyboard */
   const goToPrevSection = useCallback(() => {
@@ -561,6 +562,15 @@ export default function ReportPage() {
       {/* ── PROGRESS BAR ── */}
       <div className="fixed top-0 left-0 right-0 z-[60] h-1 bg-transparent no-print">
         <div className="h-full bg-gradient-to-r from-[#002D72] via-[#0078AA] to-[#00B4D8] transition-[width] duration-150 ease-out" style={{ width: `${progress}%` }} role="progressbar" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100} aria-label="Reading progress" />
+      </div>
+
+      {/* ── PRINT HEADER ── */}
+      <div className="print-header">
+        <img src="/nuffield-logo.png" alt="Nuffield Health" className="h-7 w-auto" />
+        <div>
+          <p className="print-title">Nuffield Health — Decade Review &amp; Outlook to 2030</p>
+          <p className="print-subtitle">Independent Analytical Report · Data to July 2026 · 21 sources</p>
+        </div>
       </div>
 
       {/* ── HEADER ── */}
@@ -656,7 +666,7 @@ export default function ReportPage() {
               <div className="h-1.5 bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden">
                 <div className="h-full bg-gradient-to-r from-[#002D72] to-[#0078AA] rounded-full transition-[width] duration-150 ease-out" style={{ width: `${progress}%` }} />
               </div>
-              <p className="text-[10px] text-[#6E7682] dark:text-gray-500 mt-1.5 flex items-center gap-1"><Clock className="h-3 w-3" />~{estimatedReadTime} min read</p>
+              <p className="text-[10px] text-[#6E7682] dark:text-gray-500 mt-1.5 flex items-center gap-1"><Clock className="h-3 w-3" />~{estimatedReadTime} min <span className="text-[#6E7682]/60">·</span> <span className="text-[#0078AA] dark:text-[#0099CC] font-medium">~{remainingMinutes} min remaining</span></p>
             </div>
             <p className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase mb-4 px-3">Contents</p>
             <nav className="space-y-1">
@@ -772,7 +782,7 @@ export default function ReportPage() {
             {/* ══════ EXECUTIVE SUMMARY ══════ */}
             <AnimatedSection id="executive-summary" className="mb-14">
               <div className="flex items-center gap-3 mb-1">
-                <h2 className="section-heading mb-0 pb-2 flex-1">Executive Summary</h2>
+                <h2 className="section-heading mb-0 pb-2 flex-1"><span className="section-num-badge">01</span> Executive Summary</h2>
                 <button onClick={() => toggleBookmark("executive-summary")} className={`no-print p-1.5 rounded-md transition-colors ${bookmarkedSections.has("executive-summary") ? "text-[#C49628] bg-[#C49628]/10" : "text-gray-400 hover:text-[#C49628] hover:bg-gray-100 dark:hover:bg-gray-800"}`} aria-label="Bookmark">
                   {bookmarkedSections.has("executive-summary") ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
                 </button>
@@ -860,7 +870,7 @@ export default function ReportPage() {
             {/* ══════ CORPORATE CONTEXT ══════ */}
             <AnimatedSection id="corporate-context" className="mb-14">
               <div className="section-alt-bg">
-              <h2 className="section-heading"><span className="section-num-badge">1</span> Corporate Context</h2>
+              <h2 className="section-heading"><span className="section-num-badge">02</span> Corporate Context</h2>
               <h3 className="subsection-heading">1.1 Leadership and Recent Structural Moves</h3>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">Nuffield Health is the UK&apos;s largest healthcare charity, operating 35 private hospitals and ~110 fitness &amp; wellbeing centres. Founded in 1957 by Lord Nuffield, it became a charitable company limited by guarantee. The charity has undergone significant structural and leadership changes over the past decade:</p>
 
@@ -903,15 +913,22 @@ export default function ReportPage() {
             {/* ══════ TEN-YEAR FINANCIAL PERFORMANCE ══════ */}
             <AnimatedSection id="financial-performance" className="mb-14">
               <div className="flex items-center justify-between mb-1">
-                <h2 className="section-heading mb-0 pb-2 flex-1">2. Ten-Year Financial Performance (2016–2025)</h2>
+                <h2 className="section-heading mb-0 pb-2 flex-1"><span className="section-num-badge">03</span> Ten-Year Financial Performance (2016–2025)</h2>
               </div>
               <h3 className="subsection-heading">2.1 The Headline Trajectory</h3>
-              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">The table below shows the headline income, surplus/(deficit), and EBITDA figures for each year. Click column headers to sort.</p>
+              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-2">The table below shows the headline income, surplus/(deficit), and EBITDA figures for each year. Click column headers to sort.</p>
+              {highlightedRows.size === 0 && (
+                <p className="text-[11px] text-[#6E7682] dark:text-gray-500 mb-2 flex items-center gap-1.5"><Pin className="h-3 w-3" />Click a row to pin for comparison (max 3)</p>
+              )}
+              {highlightedRows.size > 0 && (
+                <p className="text-[11px] text-[#0078AA] dark:text-[#0099CC] mb-2 flex items-center gap-1.5">{highlightedRows.size}/3 rows pinned <button onClick={() => setHighlightedRows(new Set())} className="ml-2 underline hover:no-underline">Clear all</button></p>
+              )}
 
               <div className="overflow-x-auto mb-3 -mx-4 sm:mx-0 px-4 sm:px-0">
                 <table className="report-table min-w-[800px]">
                   <thead>
                     <tr>
+                      <th className="w-8" />
                       <SortHeader label="YEAR" column="year" sortKey={finSort.sortKey} sortDir={finSort.sortDir} onSort={finSort.toggleSort} />
                       <SortHeader label="INCOME" column="incomeNum" sortKey={finSort.sortKey} sortDir={finSort.sortDir} onSort={finSort.toggleSort} className="num" />
                       <th className="num">SURPLUS/(DEFICIT)</th>
@@ -923,9 +940,11 @@ export default function ReportPage() {
                   </thead>
                   <tbody>
                     {finSort.sorted.map((row) => {
-                      const hl = highlightedRows.has(`fin-${row.year}`);
+                      const pinKey = `fin-${row.year}`;
+                      const isPinned = highlightedRows.has(pinKey);
                       return (
-                      <tr key={row.year} onClick={() => toggleRowHighlight(`fin-${row.year}`)} className={`cursor-pointer transition-colors duration-200 ${row.highlight ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""} ${hl ? "row-highlighted" : "hover:bg-[#E9F1F7]/60 dark:hover:bg-gray-800/60"}`}>
+                      <tr key={row.year} onClick={() => toggleRowHighlight(pinKey)} className={`cursor-pointer transition-colors duration-200 ${isPinned ? "row-pinned" : ""} ${row.highlight && !isPinned ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""} ${!isPinned ? "hover:bg-[#E9F1F7]/60 dark:hover:bg-gray-800/60" : ""}`}>
+                        <td className="text-center">{isPinned && <span className="pin-icon-cell"><Pin className="h-3 w-3 text-[#0078AA] dark:text-[#0099CC]" /><span className="pin-dot" /></span>}</td>
                         <td className="font-semibold text-[#002D72] dark:text-[#4DA3D4]">{row.year}</td>
                         <td className="num font-medium">
                           <span>£{row.income}m</span>
@@ -942,6 +961,17 @@ export default function ReportPage() {
                       );
                     })}
                   </tbody>
+                  <tfoot>
+                    <tr>
+                      <td />
+                      <td className="font-semibold">10yr avg / totals</td>
+                      <td className="num font-semibold">~£{Math.round(FINANCIAL_TIMELINE.reduce((s, r) => s + r.incomeNum, 0) / FINANCIAL_TIMELINE.length).toLocaleString()}m</td>
+                      <td className="num">—</td>
+                      <td className="num font-semibold">~£123m <span className="font-normal text-[10px] text-[#6E7682] dark:text-gray-500">(max)</span></td>
+                      <td className="num font-semibold">£{FINANCIAL_TIMELINE.filter((r) => r.socialValue !== "n/d").reduce((s, r) => s + parseFloat(r.socialValue), 0).toFixed(1)}m <span className="font-normal text-[10px] text-[#6E7682] dark:text-gray-500">(total)</span></td>
+                      <td className="italic text-[10px] text-[#6E7682] dark:text-gray-500" colSpan={2}>Summary row</td>
+                    </tr>
+                  </tfoot>
                 </table>
               </div>
               <div className="flex items-center justify-between mb-2">
@@ -958,6 +988,7 @@ export default function ReportPage() {
                 <table className="report-table min-w-[700px]">
                   <thead>
                     <tr>
+                      <th className="w-8" />
                       <SortHeader label="YEAR" column="year" sortKey={divSort.sortKey} sortDir={divSort.sortDir} onSort={divSort.toggleSort} />
                       <th className="num">HOSPITALS</th>
                       <th className="num">FITNESS/OTHER</th>
@@ -968,9 +999,11 @@ export default function ReportPage() {
                   </thead>
                   <tbody>
                     {divSort.sorted.map((row) => {
-                      const hl = highlightedRows.has(`div-${row.year}`);
+                      const pinKey = `div-${row.year}`;
+                      const isPinned = highlightedRows.has(pinKey);
                       return (
-                      <tr key={row.year} onClick={() => toggleRowHighlight(`div-${row.year}`)} className={`cursor-pointer transition-colors duration-200 ${row.highlight ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""} ${hl ? "row-highlighted" : "hover:bg-[#E9F1F7]/60 dark:hover:bg-gray-800/60"}`}>
+                      <tr key={row.year} onClick={() => toggleRowHighlight(pinKey)} className={`cursor-pointer transition-colors duration-200 ${isPinned ? "row-pinned" : ""} ${row.highlight && !isPinned ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""} ${!isPinned ? "hover:bg-[#E9F1F7]/60 dark:hover:bg-gray-800/60" : ""}`}>
+                        <td className="text-center">{isPinned && <span className="pin-icon-cell"><Pin className="h-3 w-3 text-[#0078AA] dark:text-[#0099CC]" /><span className="pin-dot" /></span>}</td>
                         <td className="font-semibold text-[#002D72] dark:text-[#4DA3D4]">{row.year}</td>
                         <td className="num font-medium">{row.hospitals.startsWith("+") ? row.hospitals : `£${row.hospitals}m`}</td>
                         <td className="num">{row.fitness === "n/d" ? "n/d" : `£${row.fitness}m`}</td>
@@ -988,6 +1021,17 @@ export default function ReportPage() {
                 <CopyTableButton headers={["Year", "Hospitals", "Fitness/Other", "YoY Hosp.", "YoY Fit.", "Comment"]} rows={divSort.sorted.map((r) => [r.year, r.hospitals, r.fitness, r.yoyHosp, r.yoyFit, r.comment])} />
               </div>
               <ZoomableFigure src="/charts/divisional_revenue_split.png" alt="Divisional Revenue Split" caption={<><strong>Figure 3.</strong> Absolute and percentage divisional revenue split, 2022–2024. Hospitals consistently account for ~71–72% of group income.</>} />
+
+              {/* Chart Thumbnail Gallery Strip */}
+              <div className="chart-thumb-strip no-print" role="navigation" aria-label="Chart gallery">
+                {CHARTS.map((chart, i) => (
+                  <button key={chart.src} className="chart-thumb-item" onClick={() => setChartGalleryOpen(chart.src)} aria-label={`View ${chart.alt}`}>
+                    <img src={chart.src} alt="" loading="lazy" />
+                    <span className="chart-thumb-label">Fig {String.fromCharCode(65 + i)}</span>
+                  </button>
+                ))}
+              </div>
+              {chartGalleryOpen && <ChartModal src={chartGalleryOpen} alt={CHARTS.find((c) => c.src === chartGalleryOpen)?.alt || ""} onClose={() => setChartGalleryOpen(null)} />}
             </AnimatedSection>
 
             <div className="flex items-center gap-4 my-10 no-print section-divider">
@@ -1000,7 +1044,7 @@ export default function ReportPage() {
             <AnimatedSection id="real-issues" className="mb-14">
               <div className="section-alt-bg">
               <div className="flex items-center justify-between mb-1">
-                <h2 className="section-heading mb-0 pb-2 flex-1">3. The Real Issues — Evidence-Based</h2>
+                <h2 className="section-heading mb-0 pb-2 flex-1"><span className="section-num-badge">04</span> The Real Issues — Evidence-Based</h2>
                 <TooltipProvider>
                   <Tooltip><TooltipTrigger asChild>
                     <button onClick={() => setIssuesExpanded(!issuesExpanded)} className="no-print flex items-center gap-1.5 text-xs font-semibold text-[#0078AA] dark:text-[#0099CC] hover:underline px-2 py-1 -mr-1 rounded transition-colors">
@@ -1026,7 +1070,7 @@ export default function ReportPage() {
 
             {/* ══════ MARKET OUTLOOK ══════ */}
             <AnimatedSection id="market-outlook" className="mb-14">
-              <h2 className="section-heading"><span className="section-num-badge">4</span> Market Outlook to 2030</h2>
+              <h2 className="section-heading"><span className="section-num-badge">05</span> Market Outlook to 2030</h2>
               <h3 className="subsection-heading">4.1 UK Private Acute Healthcare: Growth Cooling, Mix Shifting</h3>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">LaingBuisson&apos;s 10th-edition <em>Private Acute Healthcare UK Market Report</em> values the total UK market at <span className="key-figure">£13.79bn</span> in 2024, with growth having &ldquo;fallen back to 6.9% in 2024 (4.2% in real terms)&rdquo; after three years of 9.8–13.7% growth. Independent acute hospitals were £7.2bn, clinics £5.73bn, and NHS Private Patient Units £852m (+13.4% real).</p>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">Critically, <strong>self-pay has plateaued</strong> (growth &lt; 0.1% in 2024) as consumers cut discretionary spend — wider economic uncertainty, not improved NHS access, is the cause. PMI covered 6.5m people in 2024 with £4bn of claims (+13%). One external forecast models the UK private healthcare market growing at <strong>~3.4% CAGR to 2033</strong>; treat as a projection.</p>
@@ -1052,7 +1096,7 @@ export default function ReportPage() {
 
             {/* ══════ RECOMMENDATIONS ══════ */}
             <AnimatedSection id="recommendations" className="mb-14">
-              <h2 className="section-heading"><span className="section-num-badge">5</span> Recommendations (as of July 2026)</h2>
+              <h2 className="section-heading"><span className="section-num-badge">06</span> Recommendations (as of July 2026)</h2>
 
               <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">A</span> Commercial / Trading (Hospitals)</h3>
               <div className="space-y-2.5 mb-3 ml-2">
@@ -1089,7 +1133,7 @@ export default function ReportPage() {
 
             {/* ══════ CAVEATS ══════ */}
             <AnimatedSection id="caveats" className="mb-14">
-              <h2 className="section-heading"><span className="section-num-badge">6</span> Caveats &amp; Data Notes</h2>
+              <h2 className="section-heading"><span className="section-num-badge">07</span> Caveats &amp; Data Notes</h2>
               <div className="caveat-box dark:bg-[#C49628]/5 dark:border-[#C49628]/40 dark:border-l-[#C49628]">
                 <div className="space-y-2.5">
                   {[
@@ -1109,7 +1153,7 @@ export default function ReportPage() {
 
             {/* ══════ SOURCES ══════ */}
             <AnimatedSection id="sources" className="mb-14">
-              <h2 className="section-heading"><span className="section-num-badge">7</span> Sources</h2>
+              <h2 className="section-heading"><span className="section-num-badge">08</span> Sources</h2>
               <div className="columns-1 sm:columns-2 gap-6">
                 <div className="space-y-1.5">
                   {SOURCES.map((s, i) => (
@@ -1126,12 +1170,24 @@ export default function ReportPage() {
       </div>
 
       {/* ── FOOTER ── */}
-      <footer className="border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 mt-auto">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between text-[11px] text-[#6E7682] dark:text-gray-500">
-          <span>Nuffield Health — Decade Review &amp; Outlook to 2030</span>
-          <div className="flex items-center gap-3">
-            <span>Independent Analytical Report · Data to July 2026</span>
-            <a href="https://www.nuffieldhealth.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-[#0078AA] dark:hover:text-[#0099CC] transition-colors">nuffieldhealth.com <ExternalLink className="h-2.5 w-2.5" /></a>
+      <footer className="report-footer mt-auto">
+        <div className="footer-inner max-w-[1440px] mx-auto px-6 sm:px-8 py-10 sm:py-14">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <img src="/nuffield-logo.png" alt="Nuffield Health" className="h-8 w-auto brightness-0 invert opacity-80" />
+              <div>
+                <p className="text-sm font-semibold text-white/90">Nuffield Health — Decade Review &amp; Outlook to 2030</p>
+                <p className="text-xs text-white/50 mt-0.5">Independent Analytical Report</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-6 text-xs text-white/50">
+              <span className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 opacity-60" />July 2026</span>
+              <span className="flex items-center gap-1.5"><FileText className="h-3.5 w-3.5 opacity-60" />21 sources</span>
+              <a href="https://www.nuffieldhealth.com/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-white/60 hover:text-white transition-colors">nuffieldhealth.com <ExternalLink className="h-3 w-3" /></a>
+            </div>
+          </div>
+          <div className="mt-6 pt-5 border-t border-white/10">
+            <p className="text-[10px] text-white/30 leading-relaxed max-w-3xl">This report is an independent analytical work prepared for informational purposes only. It is not affiliated with, endorsed by, or produced by Nuffield Health. All data is sourced from publicly available documents and third-party research. Copyright &copy; {new Date().getFullYear()} Independent Analyst. All rights reserved.</p>
           </div>
         </div>
       </footer>
