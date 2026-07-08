@@ -1,0 +1,1133 @@
+   265→        id: item.id,
+   266→        el: document.getElementById(item.id),
+   267→      }));
+   268→
+   269→      const current = sections.find((s) => {
+   270→        if (!s.el) return false;
+   271→        const rect = s.el.getBoundingClientRect();
+   272→        return rect.top <= 100 && rect.bottom > 100;
+   273→      });
+   274→
+   275→      if (current) {
+   276→        setActiveSection(current.id);
+   277→      }
+   278→    };
+   279→
+   280→    window.addEventListener("scroll", handleScroll, { passive: true });
+   281→    return () => window.removeEventListener("scroll", handleScroll);
+   282→  }, []);
+   283→
+   284→  const scrollToSection = useCallback((id: string) => {
+   285→    const el = document.getElementById(id);
+   286→    if (el) {
+   287→      el.scrollIntoView({ behavior: "smooth" });
+   288→      setMobileNavOpen(false);
+   289→    }
+   290→  }, []);
+   291→
+   292→  const handlePrint = useCallback(() => {
+   293→    window.print();
+   294→  }, []);
+   295→
+   296→  return (
+   297→    <div className="min-h-screen flex flex-col">
+   298→      {/* ══════════ TOP HEADER BAR ══════════ */}
+   299→      <header
+   300→        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+   301→          scrolled
+   302→            ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-gray-200"
+   303→            : "bg-white"
+   304→        }`}
+   305→      >
+   306→        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+   307→          <div className="flex items-center gap-3">
+   308→            {/* Logo */}
+   309→            <img
+   310→              src="/nuffield-logo.png"
+   311→              alt="Nuffield Health"
+   312→              className="h-8 w-auto"
+   313→            />
+   314→            <div className="hidden sm:block h-6 w-px bg-gray-300" />
+   315→            <div className="hidden sm:block">
+   316→              <p className="text-xs font-semibold text-[#002D72] tracking-wide uppercase">
+   317→                Decade Review & Outlook to 2030
+   318→              </p>
+   319→              <p className="text-[10px] text-[#6E7682]">
+   320→                Independent Analytical Report
+   321→              </p>
+   322→            </div>
+   323→          </div>
+   324→          <div className="flex items-center gap-2 no-print">
+   325→            <Badge
+   326→              variant="outline"
+   327→              className="hidden md:inline-flex text-[10px] font-medium text-[#6E7682] border-[#6E7682]/30"
+   328→            >
+   329→              Data to July 2026
+   330→            </Badge>
+   331→            <TooltipProvider>
+   332→              <Tooltip>
+   333→                <TooltipTrigger asChild>
+   334→                  <Button
+   335→                    variant="ghost"
+   336→                    size="icon"
+   337→                    onClick={handlePrint}
+   338→                    className="h-8 w-8 text-[#6E7682] hover:text-[#002D72] hover:bg-[#E9F1F7]"
+   339→                  >
+   340→                    <Printer className="h-4 w-4" />
+   341→                  </Button>
+   342→                </TooltipTrigger>
+   343→                <TooltipContent>
+   344→                  <p>Print report</p>
+   345→                </TooltipContent>
+   346→              </Tooltip>
+   347→            </TooltipProvider>
+   348→            <Button
+   349→              variant="ghost"
+   350→              size="icon"
+   351→              className="md:hidden h-8 w-8"
+   352→              onClick={() => setMobileNavOpen(!mobileNavOpen)}
+   353→            >
+   354→              {mobileNavOpen ? (
+   355→                <X className="h-4 w-4" />
+   356→              ) : (
+   357→                <Menu className="h-4 w-4" />
+   358→              )}
+   359→            </Button>
+   360→          </div>
+   361→        </div>
+   362→      </header>
+   363→
+   364→      {/* ══════════ MOBILE NAV OVERLAY ══════════ */}
+   365→      {mobileNavOpen && (
+   366→        <div className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm md:hidden no-print">
+   367→          <div className="absolute right-0 top-16 bottom-0 w-72 bg-white shadow-xl border-l border-gray-200 overflow-y-auto">
+   368→            <nav className="py-4">
+   369→              {NAV_ITEMS.map((item) => (
+   370→                <button
+   371→                  key={item.id}
+   372→                  onClick={() => scrollToSection(item.id)}
+   373→                  className={`w-full text-left px-5 py-3 text-sm flex items-center gap-3 transition-colors ${
+   374→                    activeSection === item.id
+   375→                      ? "bg-[#E9F1F7] text-[#002D72] font-semibold border-l-4 border-[#002D72]"
+   376→                      : "text-gray-600 hover:bg-gray-50 border-l-4 border-transparent"
+   377→                  }`}
+   378→                >
+   379→                  <item.icon className="h-4 w-4 flex-shrink-0" />
+   380→                  {item.label}
+   381→                </button>
+   382→              ))}
+   383→            </nav>
+   384→          </div>
+   385→        </div>
+   386→      )}
+   387→
+   388→      {/* ══════════ BODY LAYOUT ══════════ */}
+   389→      <div className="flex-1 flex pt-16">
+   390→        {/* ── SIDEBAR NAV (desktop) ── */}
+   391→        <aside className="hidden md:block w-64 flex-shrink-0 no-print">
+   392→          <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto custom-scrollbar py-6 px-4">
+   393→            <p className="text-[10px] font-semibold text-[#6E7682] tracking-widest uppercase mb-4 px-3">
+   394→              Contents
+   395→            </p>
+   396→            <nav className="space-y-1">
+   397→              {NAV_ITEMS.map((item) => (
+   398→                <button
+   399→                  key={item.id}
+   400→                  onClick={() => scrollToSection(item.id)}
+   401→                  className={`w-full text-left px-3 py-2.5 text-[13px] rounded-md flex items-center gap-3 transition-all duration-200 ${
+   402→                    activeSection === item.id
+   403→                      ? "nav-link-active bg-[#E9F1F7] font-semibold border-l-4 border-[#002D72]"
+   404→                      : "text-[#6E7682] hover:text-[#002D72] hover:bg-gray-50 border-l-4 border-transparent"
+   405→                  }`}
+   406→                >
+   407→                  <item.icon className="h-3.5 w-3.5 flex-shrink-0" />
+   408→                  <span>{item.label}</span>
+   409→                </button>
+   410→              ))}
+   411→            </nav>
+   412→            <Separator className="my-5 bg-gray-200" />
+   413→            <div className="px-3 space-y-2">
+   414→              <p className="text-[10px] font-semibold text-[#6E7682] tracking-widest uppercase">
+   415→                Quick Facts
+   416→              </p>
+   417→              <div className="space-y-1.5 text-[11px] text-[#6E7682]">
+   418→                <div className="flex items-center gap-2">
+   419→                  <Hospital className="h-3 w-3 text-[#002D72]" />
+   420→                  <span>35 hospitals</span>
+   421→                </div>
+   422→                <div className="flex items-center gap-2">
+   423→                  <Dumbbell className="h-3 w-3 text-[#0078AA]" />
+   424→                  <span>110 fitness centres</span>
+   425→                </div>
+   426→                <div className="flex items-center gap-2">
+   427→                  <Users className="h-3 w-3 text-[#002D72]" />
+   428→                  <span>18,566 employees</span>
+   429→                </div>
+   430→                <div className="flex items-center gap-2">
+   431→                  <HeartPulse className="h-3 w-3 text-[#0078AA]" />
+   432→                  <span>Charity no. 205533</span>
+   433→                </div>
+   434→              </div>
+   435→            </div>
+   436→          </div>
+   437→        </aside>
+   438→
+   439→        {/* ── MAIN CONTENT ── */}
+   440→        <main ref={mainRef} className="flex-1 min-w-0">
+   441→          <div className="max-w-[920px] mx-auto px-4 sm:px-8 py-8">
+   442→            {/* ══════════════════════════════════════════
+   443→                COVER / HERO SECTION
+   444→            ══════════════════════════════════════════ */}
+   445→            <section className="mb-16">
+   446→              {/* Decorative top bar */}
+   447→              <div className="h-1.5 bg-[#002D72] rounded-full mb-8" />
+   448→
+   449→              <div className="text-center mb-8">
+   450→                <h1 className="text-4xl sm:text-5xl font-extrabold text-[#002D72] leading-tight tracking-tight">
+   451→                  Nuffield Health
+   452→                </h1>
+   453→                <p className="mt-3 text-lg sm:text-xl text-[#0078AA] font-semibold leading-snug max-w-2xl mx-auto">
+   454→                  A Decade of Performance, Present Challenges
+   455→                  <br className="hidden sm:block" /> and the Road to 2030
+   456→                </p>
+   457→              </div>
+   458→
+   459→              <div className="h-1.5 bg-[#002D72] rounded-full mb-8" />
+   460→
+   461→              {/* Meta info */}
+   462→              <div className="text-center space-y-1.5 mb-8">
+   463→                <p className="text-sm font-semibold text-[#6E7682] tracking-wide uppercase">
+   464→                  Independent Analytical Report
+   465→                </p>
+   466→                <p className="text-sm text-[#6E7682]">
+   467→                  Financial, Operational & Market Review, 2016–2026
+   468→                </p>
+   469→                <p className="text-sm text-[#6E7682]">
+   470→                  Prepared for a Chief Commercial Officer–level audience
+   471→                </p>
+   472→              </div>
+   473→
+   474→              {/* Cover chart */}
+   475→              <div className="figure-container">
+   476→                <img
+   477→                  src="/charts/cover_revenue_socialvalue_dual.png"
+   478→                  alt="Income vs. Social Value, 2016–2025"
+   479→                  loading="lazy"
+   480→                />
+   481→                <p className="figure-caption">
+   482→                  <strong>Figure A.</strong> Group income (£m, bars) vs.
+   483→                  social value (£m, line), 2016–2025. Social value measurement
+   484→                  began in 2020.
+   485→                </p>
+   486→              </div>
+   487→
+   488→              <p className="text-center text-[11px] text-[#6E7682] mt-6 max-w-2xl mx-auto leading-relaxed">
+   489→                All figures traceable to named public sources (annual reports,
+   490→                Charity Commission, trade press, market research). Data current
+   491→                to July 2026.
+   492→              </p>
+   493→              <p className="text-center text-[11px] text-[#6E7682] font-medium mt-1">
+   494→                July 2026
+   495→              </p>
+   496→            </section>
+   497→
+   498→            {/* ══════════════════════════════════════════
+   499→                EXECUTIVE SUMMARY
+   500→            ══════════════════════════════════════════ */}
+   501→            <section id="executive-summary" className="scroll-mt-20 mb-14">
+   502→              <h2 className="section-heading">Executive Summary</h2>
+   503→
+   504→              <p className="text-[15px] leading-relaxed text-gray-800 mb-4">
+   505→                Nuffield Health enters 2026 as the UK&apos;s largest healthcare
+   506→                charity and its largest charity by income, but with a paradox at
+   507→                its core: <strong>record trading strength</strong> alongside a{" "}
+   508→                <strong>persistent accounting deficit</strong>. In 2025 group
+   509→                income reached <strong>£1.48bn</strong> and adjusted EBITDA hit
+   510→                a record of roughly <strong>£123m</strong> (up 33.5%), yet the
+   511→                charity still reported a post-tax deficit of{" "}
+   512→                <strong>£58.8m</strong> — the bulk of which (approximately £27m)
+   513→                was a non-cash fair-value accounting adjustment, leaving an
+   514→                underlying deficit of about £31.4m, a modest improvement on 2024.
+   515→              </p>
+   516→
+   517→              <p className="text-[15px] leading-relaxed text-gray-800 mb-6">
+   518→                Over the decade, income nearly doubled from £840m (2016) to
+   519→                £1.48bn (2025), driven overwhelmingly by the{" "}
+   520→                <strong>hospitals division</strong>, which now generates roughly
+   521→                70% of income and rides record NHS waiting lists that have pushed
+   522→                patients toward private medical insurance (PMI) and self-pay.
+   523→              </p>
+   524→
+   525→              {/* KPI Cards */}
+   526→              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
+   527→                <div className="kpi-card">
+   528→                  <div className="kpi-value">£1.48bn</div>
+   529→                  <div className="kpi-label">Group Income (2025)</div>
+   530→                </div>
+   531→                <div className="kpi-card">
+   532→                  <div className="kpi-value">~£123m</div>
+   533→                  <div className="kpi-label">Adjusted EBITDA (Record)</div>
+   534→                </div>
+   535→                <div className="kpi-card">
+   536→                  <div className="kpi-value">£166m</div>
+   537→                  <div className="kpi-label">Social Value Created</div>
+   538→                </div>
+   539→                <div className="kpi-card">
+   540→                  <div className="kpi-value">(£58.8m)</div>
+   541→                  <div className="kpi-label">Post-Tax Deficit</div>
+   542→                </div>
+   543→                <div className="kpi-card">
+   544→                  <div className="kpi-value">+33.5%</div>
+   545→                  <div className="kpi-label">EBITDA Growth YoY</div>
+   546→                </div>
+   547→                <div className="kpi-card">
+   548→                  <div className="kpi-value">18,566</div>
+   549→                  <div className="kpi-label">Avg. Employees</div>
+   550→                </div>
+   551→              </div>
+   552→
+   553→              {/* Bottom-line callout */}
+   554→              <div className="callout-box">
+   555→                <p className="callout-title">
+   556→                  <Target className="inline h-4 w-4 mr-1.5 -mt-0.5" />
+   557→                  Bottom Line
+   558→                </p>
+   559→                <p className="text-sm text-gray-800 leading-relaxed">
+   560→                  Nuffield Health&apos;s decade has been a hospital-led growth
+   561→                  story masking a structural challenge in{" "}
+   562→                  <strong>Fitness & Wellbeing</strong>: a large, capital-hungry,
+   563→                  low-margin estate where evidenced customer complaints about{" "}
+   564→                  <em>
+   565→                    ageing equipment, slow maintenance and above-market pricing
+   566→                  </em>{" "}
+   567→                  threaten retention. The single most valuable strategic asset —
+   568→                  a genuinely &ldquo;connected&rdquo; hospital + gym + clinic
+   569→                  model no budget competitor can replicate — is under-exploited.
+   570→                  The priority to 2030 is to defend fitness pricing power through
+   571→                  a funded equipment-refresh cycle and connected-health
+   572→                  differentiation, while managing rising NHS-commissioning
+   573→                  volatility on the hospital side.
+   574→                </p>
+   575→              </div>
+   576→
+   577→              {/* Three things to know */}
+   578→              <div className="mt-6">
+   579→                <p className="text-sm font-bold text-[#002D72] mb-3">
+   580→                  Three things to know:
+   581→                </p>
+   582→                <div className="space-y-3">
+   583→                  <div className="flex gap-3 items-start">
+   584→                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[#002D72] text-white text-xs font-bold flex items-center justify-center mt-0.5">
+   585→                      1
+   586→                    </span>
+   587→                    <p className="text-sm text-gray-800 leading-relaxed">
+   588→                      <strong>Growth is real but margin-thin.</strong> Record
+   589→                      EBITDA (~£123m) coexists with a decade of deficits; cost
+   590→                      inflation (energy, National Insurance, wages) keeps eroding
+   591→                      the surplus.
+   592→                    </p>
+   593→                  </div>
+   594→                  <div className="flex gap-3 items-start">
+   595→                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[#002D72] text-white text-xs font-bold flex items-center justify-center mt-0.5">
+   596→                      2
+   597→                    </span>
+   598→                    <p className="text-sm text-gray-800 leading-relaxed">
+   599→                      <strong>Fitness is the soft spot.</strong> The division
+   600→                      grew only £12.3m in 2025 versus hospitals&apos; £34.6m,
+   601→                      and carries the reputational risk (documented
+   602→                      equipment/maintenance complaints).
+   603→                    </p>
+   604→                  </div>
+   605→                  <div className="flex gap-3 items-start">
+   606→                    <span className="flex-shrink-0 w-6 h-6 rounded-full bg-[#002D72] text-white text-xs font-bold flex items-center justify-center mt-0.5">
+   607→                      3
+   608→                    </span>
+   609→                    <p className="text-sm text-gray-800 leading-relaxed">
+   610→                      <strong>The demand tailwind is cooling and shifting.</strong>{" "}
+   611→                      Private-acute market growth slowed to 6.9% in 2024;
+   612→                      self-pay has plateaued; NHS commissioning of the
+   613→                      independent sector is tightening in 2026.
+   614→                    </p>
+   615→                  </div>
+   616→                </div>
+   617→              </div>
+   618→            </section>
+   619→
+   620→            {/* ══════════════════════════════════════════
+   621→                CORPORATE CONTEXT
+   622→            ══════════════════════════════════════════ */}
+   623→            <section id="corporate-context" className="scroll-mt-20 mb-14">
+   624→              <h2 className="section-heading">1. Corporate Context</h2>
+   625→
+   626→              <p className="text-[15px] leading-relaxed text-gray-800 mb-4">
+   627→                Nuffield Health (registered charity no. 205533; company no.
+   628→                00576970) was founded in 1957 and is constituted as a company
+   629→                limited by guarantee. It receives no shareholder funding or
+   630→                donations; every pound reinvested must be earned through trading.
+   631→                As of 2025 it operates{" "}
+   632→                <strong>35 hospitals</strong>,{" "}
+   633→                <strong>110 fitness & wellbeing centres</strong>, healthcare
+   634→                clinics and 200+ workplace wellbeing services, employing an
+   635→                average of <strong>18,566</strong> people.
+   636→              </p>
+   637→
+   638→              <h3 className="subsection-heading">
+   639→                1.1 Leadership and Recent Structural Moves
+   640→              </h3>
+   641→
+   642→              <div className="space-y-3 mb-4">
+   643→                {[
+   644→                  {
+   645→                    bold: "Alex Perry",
+   646→                    text: " became group CEO, succeeding ",
+   647→                    bold2: "Steve Gray",
+   648→                    text2: ", who retired in 2024 after nine years. Perry's total remuneration exceeded £2m in 2025. ",
+   649→                    bold3: "Dr Davina Deniszczyc",
+   650→                    text3: " is charity and medical director.",
+   651→                  },
+   652→                  {
+   653→                    bold: "2021:",
+   654→                    text: " Acquired five hospitals from Aspen Healthcare (Parkside, Highgate, The Holly, Cancer Centre London, The Edinburgh Clinic), strengthening the M25 corridor and east-coast Scotland.",
+   655→                  },
+   656→                  {
+   657→                    bold: "2022:",
+   658→                    text: " Opened Nuffield Health at St Bartholomew's, the first independent hospital in the City of London.",
+   659→                  },
+   660→                  {
+   661→                    bold: "Nov 2024:",
+   662→                    text: " Closed the Merton Abbey gym, reducing the fitness estate to 110 sites.",
+   663→                  },
+   664→                  {
+   665→                    bold: "Nov 2025:",
+   666→                    text: ' Ceased operations at St Bartholomew\'s and handed back the lease on the £70m facility; the NHS is taking over the site.',
+   667→                  },
+   668→                ].map((item, i) => (
+   669→                  <div key={i} className="flex items-start gap-2">
+   670→                    <ArrowUpRight className="h-3.5 w-3.5 text-[#0078AA] flex-shrink-0 mt-1.5" />
+   671→                    <p className="text-sm text-gray-800 leading-relaxed">
+   672→                      <strong>{item.bold}</strong>
+   673→                      {item.text}
+   674→                      {item.bold2 && <strong>{item.bold2}</strong>}
+   675→                      {item.text2}
+   676→                      {item.bold3 && <strong>{item.bold3}</strong>}
+   677→                      {item.text3}
+   678→                    </p>
+   679→                  </div>
+   680→                ))}
+   681→              </div>
+   682→            </section>
+   683→
+   684→            {/* ══════════════════════════════════════════
+   685→                TEN-YEAR FINANCIAL PERFORMANCE
+   686→            ══════════════════════════════════════════ */}
+   687→            <section
+   688→              id="financial-performance"
+   689→              className="scroll-mt-20 mb-14"
+   690→            >
+   691→              <h2 className="section-heading">
+   692→                2. Ten-Year Financial Performance (2016–2025)
+   693→              </h2>
+   694→
+   695→              <h3 className="subsection-heading">
+   696→                2.1 The Headline Trajectory
+   697→              </h3>
+   698→
+   699→              <p className="text-[15px] leading-relaxed text-gray-800 mb-4">
+   700→                The decade divides into three phases: steady pre-pandemic growth
+   701→                (2016–2019), the COVID shock and rapid rebound (2020–2021), and
+   702→                an inflation-squeezed but revenue-rich expansion (2022–2025).
+   703→              </p>
+   704→
+   705→              {/* Financial Timeline Table */}
+   706→              <div className="overflow-x-auto mb-6 -mx-4 sm:mx-0 px-4 sm:px-0">
+   707→                <table className="report-table min-w-[700px]">
+   708→                  <thead>
+   709→                    <tr>
+   710→                      <th>Year</th>
+   711→                      <th className="num">Income</th>
+   712→                      <th className="num">Surplus/(Deficit)</th>
+   713→                      <th className="num">Adj. EBITDA</th>
+   714→                      <th className="num">Social Value</th>
+   715→                      <th>Notes</th>
+   716→                    </tr>
+   717→                  </thead>
+   718→                  <tbody>
+   719→                    {FINANCIAL_TIMELINE.map((row) => (
+   720→                      <tr
+   721→                        key={row.year}
+   722→                        className={
+   723→                          row.highlight ? "bg-[#F2F4F7]" : ""
+   724→                        }
+   725→                      >
+   726→                        <td className="font-semibold text-[#002D72]">
+   727→                          {row.year}
+   728→                        </td>
+   729→                        <td className="num font-medium">
+   730→                          £{row.income}m
+   731→                        </td>
+   732→                        <td
+   733→                          className={`num ${
+   734→                            row.surplus.startsWith("(")
+   735→                              ? "text-deficit"
+   736→                              : row.surplus.startsWith("+")
+   737→                                ? "text-surplus"
+   738→                                : "text-[#6E7682]"
+   739→                          }`}
+   740→                        >
+   741→                          {row.surplus === "n/d"
+   742→                            ? "n/d"
+   743→                            : row.surplus.startsWith("(")
+   744→                              ? `(£${row.surplus.replace(/[()]/g, "")}m)`
+   745→                              : row.surplus.startsWith("+")
+   746→                                ? `+£${row.surplus.replace(/^\+/, "")}m`
+   747→                                : `£${row.surplus}m`}
+   748→                        </td>
+   749→                        <td className="num">{row.ebitda === "n/d" ? "n/d" : `£${row.ebitda}m`}</td>
+   750→                        <td className="num">{row.socialValue === "n/d" ? "n/d" : `£${row.socialValue}m`}</td>
+   751→                        <td className="text-xs text-gray-600 max-w-[180px]">
+   752→                          {row.notes}
+   753→                        </td>
+   754→                      </tr>
+   755→                    ))}
+   756→                  </tbody>
+   757→                </table>
+   758→              </div>
+   759→
+   760→              <p className="text-xs text-[#6E7682] mb-6 italic">
+   761→                Table 1. Nuffield Health financial timeline, 2016–2025 (£m
+   762→                unless stated). n/d = not disclosed.
+   763→              </p>
+   764→
+   765→              {/* Callout: Reading the deficit */}
+   766→              <div className="callout-box">
+   767→                <p className="callout-title">
+   768→                  <TrendingUp className="inline h-4 w-4 mr-1.5 -mt-0.5" />
+   769→                  Reading the Deficit
+   770→                </p>
+   771→                <p className="text-sm text-gray-800 leading-relaxed">
+   772→                  The recurring deficit is <em>not</em> a trading failure —
+   773→                  adjusted EBITDA rose every year since 2022. The gap is driven
+   774→                  by depreciation/amortisation on a large estate, financing
+   775→                  costs, and one-off/non-cash items. In 2025 the £58.8m
+   776→                  headline deficit included a ~£27m non-cash fair-value
+   777→                  adjustment; excluding it, the underlying deficit was ~£31.4m —
+   778→                  roughly £5m better than 2024.
+   779→                </p>
+   780→              </div>
+   781→
+   782→              {/* Chart: Revenue Trend */}
+   783→              <div className="figure-container">
+   784→                <img
+   785→                  src="/charts/revenue_trend_2016_2026.png"
+   786→                  alt="Group Income & Adjusted EBITDA, 2016–2025"
+   787→                  loading="lazy"
+   788→                />
+   789→                <p className="figure-caption">
+   790→                  <strong>Figure 1.</strong> Group income (£m, bars) with
+   791→                  adjusted EBITDA overlay (line, 2022–2025). 2020 bar shaded
+   792→                  grey to mark the COVID-19 impact.
+   793→                </p>
+   794→              </div>
+   795→
+   796→              {/* Chart: Deficit vs EBITDA */}
+   797→              <div className="figure-container">
+   798→                <img
+   799→                  src="/charts/deficit_vs_ebitda.png"
+   800→                  alt="Strong EBITDA, Persistent Headline Deficit"
+   801→                  loading="lazy"
+   802→                />
+   803→                <p className="figure-caption">
+   804→                  <strong>Figure 2.</strong> Post-tax surplus/(deficit) (red/green
+   805→                  bars) vs. adjusted EBITDA (blue bars, 2022–2025). The visual
+   806→                  disconnect between rising EBITDA and persistent headline
+   807→                  deficit is the defining financial narrative.
+   808→                </p>
+   809→              </div>
+   810→
+   811→              {/* Divisional Split */}
+   812→              <h3 className="subsection-heading">
+   813→                2.2 Divisional Split: Hospitals Carry the Group
+   814→              </h3>
+   815→
+   816→              <p className="text-[15px] leading-relaxed text-gray-800 mb-4">
+   817→                The pattern is unambiguous:{" "}
+   818→                <strong>hospitals drive both the level and the growth of income</strong>,
+   819→                while fitness is a large but slower-growing, lower-margin
+   820→                contributor.
+   821→              </p>
+   822→
+   823→              {/* Divisional Revenue Table */}
+   824→              <div className="overflow-x-auto mb-6 -mx-4 sm:mx-0 px-4 sm:px-0">
+   825→                <table className="report-table min-w-[700px]">
+   826→                  <thead>
+   827→                    <tr>
+   828→                      <th>Year</th>
+   829→                      <th className="num">Hospitals</th>
+   830→                      <th className="num">Fitness/Other</th>
+   831→                      <th className="num">YoY Hosp.</th>
+   832→                      <th className="num">YoY Fit.</th>
+   833→                      <th>Comment</th>
+   834→                    </tr>
+   835→                  </thead>
+   836→                  <tbody>
+   837→                    {DIVISIONAL_DATA.map((row) => (
+   838→                      <tr
+   839→                        key={row.year}
+   840→                        className={row.highlight ? "bg-[#F2F4F7]" : ""}
+   841→                      >
+   842→                        <td className="font-semibold text-[#002D72]">
+   843→                          {row.year}
+   844→                        </td>
+   845→                        <td className="num font-medium">
+   846→                          {row.hospitals.startsWith("+")
+   847→                            ? row.hospitals
+   848→                            : `£${row.hospitals}m`}
+   849→                        </td>
+   850→                        <td className="num">
+   851→                          {row.fitness === "n/d"
+   852→                            ? "n/d"
+   853→                            : `£${row.fitness}m`}
+   854→                        </td>
+   855→                        <td className="num text-sm">{row.yoyHosp}</td>
+   856→                        <td className="num text-sm">{row.yoyFit}</td>
+   857→                        <td className="text-xs text-gray-600">
+   858→                          {row.comment}
+   859→                        </td>
+   860→                      </tr>
+   861→                    ))}
+   862→                  </tbody>
+   863→                </table>
+   864→              </div>
+   865→
+   866→              <p className="text-xs text-[#6E7682] mb-6 italic">
+   867→                Table 2. Divisional revenue (£m). 2025 row shows YoY growth
+   868→                rather than absolute revenue.
+   869→              </p>
+   870→
+   871→              {/* Chart: Divisional Split */}
+   872→              <div className="figure-container">
+   873→                <img
+   874→                  src="/charts/divisional_revenue_split.png"
+   875→                  alt="Divisional Revenue Split"
+   876→                  loading="lazy"
+   877→                />
+   878→                <p className="figure-caption">
+   879→                  <strong>Figure 3.</strong> Absolute and percentage divisional
+   880→                  revenue split, 2022–2024. Hospitals consistently account for
+   881→                  ~71–72% of group income.
+   882→                </p>
+   883→              </div>
+   884→            </section>
+   885→
+   886→            {/* ══════════════════════════════════════════
+   887→                REAL ISSUES
+   888→            ══════════════════════════════════════════ */}
+   889→            <section id="real-issues" className="scroll-mt-20 mb-14">
+   890→              <h2 className="section-heading">
+   891→                3. The Real Issues — Evidence-Based
+   892→              </h2>
+   893→
+   894→              {/* Issue 1 */}
+   895→              <h3 className="subsection-heading">
+   896→                3.1 Ageing Gym Equipment & Deferred Maintenance
+   897→              </h3>
+   898→              <p className="text-[15px] leading-relaxed text-gray-800 mb-3">
+   899→                This is the most consistent, specific and reputationally damaging
+   900→                theme in customer feedback. Verbatim Trustpilot reviews describe:
+   901→              </p>
+   902→              <div className="space-y-2 mb-4 ml-4">
+   903→                {[
+   904→                  'Equipment "over 10 years old … past its commercial life" and, at one club, "at least 1/3 of the gym equipment … totally out of order".',
+   905→                  'Changing rooms with "tiles falling off the walls, sinks not working, broken lockers with rusty fittings".',
+   906→                  'A Farnborough member: paying £60/month yet unable to do "70% of my workout due to poorly maintained equipment".',
+   907→                  'Refits "continually being deferred", with head office — not local staff — controlling refit timing.',
+   908→                ].map((item, i) => (
+   909→                  <div key={i} className="flex items-start gap-2">
+   910→                    <span className="text-[#0078AA] mt-1">•</span>
+   911→                    <p className="text-sm text-gray-700 leading-relaxed italic">
+   912→                      {item}
+   913→                    </p>
+   914→                  </div>
+   915→                ))}
+   916→              </div>
+   917→              <p className="text-sm text-gray-800 mb-4">
+   918→                Positively, targeted investment is happening: a{" "}
+   919→                <strong>
+   920→                  full gym refit and environment overhaul at Nuffield Health
+   921→                  Crawley
+   922→                </strong>{" "}
+   923→                was completed in 2025 — evidence the refresh programme exists but
+   924→                is not yet keeping pace with the estate.
+   925→              </p>
+   926→
+   927→              <div className="callout-box">
+   928→                <p className="callout-title">
+   929→                  <AlertTriangle className="inline h-4 w-4 mr-1.5 -mt-0.5" />
+   930→                  Why It Matters Commercially
+   931→                </p>
+   932→                <p className="text-sm text-gray-800 leading-relaxed">
+   933→                  Nuffield&apos;s premium positioning (£50–£65/month) is only
+   934→                  defensible if the physical product is demonstrably premium.
+   935→                  When members compare a £64/month Nuffield club unfavourably
+   936→                  with £18–£40 budget/local-authority gyms{" "}
+   937→                  <em>on equipment condition</em>, the price premium becomes a
+   938→                  churn driver rather than a value signal.
+   939→                </p>
+   940→              </div>
+   941→
+   942→              {/* Complaint chart */}
+   943→              <div className="figure-container">
+   944→                <img
+   945→                  src="/charts/gym_complaints_breakdown.png"
+   946→                  alt="Gym Complaint Breakdown"
+   947→                  loading="lazy"
+   948→                />
+   949→                <p className="figure-caption">
+   950→                  <strong>Figure 4.</strong> Complaint themes from Trustpilot
+   951→                  reviews of Fitness & Wellbeing centres (illustrative
+   952→                  categorisation of a self-selected sample — see report caveats).
+   953→                </p>
+   954→              </div>
+   955→
+   956→              {/* Issue 2 */}
+   957→              <h3 className="subsection-heading">
+   958→                3.2 Pricing vs Perceived Value
+   959→              </h3>
+   960→              <p className="text-[15px] leading-relaxed text-gray-800 mb-4">
+   961→                Members repeatedly cite annual price increases against{" "}
+   962→                <em>declining</em> service, alongside opaque or hard-to-exit
+   963→                cancellation terms (e.g. a long-standing St Albans member
+   964→                describing membership prices rising &ldquo;despite declining
+   965→                service&rdquo; and difficulty cancelling). The risk is a
+   966→                value-perception gap widening precisely as budget operators raise
+   967→                quality.
+   968→              </p>
+   969→
+   970→              {/* Issue 3 */}
+   971→              <h3 className="subsection-heading">
+   972→                3.3 Low-Margin, Capital-Hungry Fitness Division
+   973→              </h3>
+   974→              <p className="text-[15px] leading-relaxed text-gray-800 mb-4">
+   975→                Fitness grew just £12.3m in 2025 versus hospitals&apos; £34.6m.
+   976→                The estate is energy-intensive (pools, saunas) — a major reason
+   977→                energy costs spiked £33m in 2022. Every deferred refit trades
+   978→                short-term cash for long-term retention risk.
+   979→              </p>
+   980→
+   981→              {/* Issue 4 */}
+   982→              <h3 className="subsection-heading">3.4 Competitive Intensity</h3>
+   983→
+   984→              <div className="overflow-x-auto mb-4 -mx-4 sm:mx-0 px-4 sm:px-0">
+   985→                <table className="report-table min-w-[500px]">
+   986→                  <thead>
+   987→                    <tr>
+   988→                      <th>Arena</th>
+   989→                      <th>Key Competitors</th>
+   990→                      <th>Benchmark</th>
+   991→                    </tr>
+   992→                  </thead>
+   993→                  <tbody>
+   994→                    {COMPETITOR_DATA.map((row) => (
+   995→                      <tr
+   996→                        key={row.arena}
+   997→                        className={row.highlight ? "bg-[#F2F4F7]" : ""}
+   998→                      >
+   999→                        <td className="font-semibold text-[#002D72]">
+  1000→                          {row.arena}
+  1001→                        </td>
+  1002→                        <td className="text-sm text-gray-700">
+  1003→                          {row.competitors}
+  1004→                        </td>
+  1005→                        <td className="text-sm text-gray-600">
+  1006→                          {row.benchmark}
+  1007→                        </td>
+  1008→                      </tr>
+  1009→                    ))}
+  1010→                  </tbody>
+  1011→                </table>
+  1012→              </div>
+  1013→
+  1014→              <p className="text-xs text-[#6E7682] mb-4 italic">
+  1015→                Table 3. Selected competitor context (latest reported figures).
+  1016→              </p>
+  1017→
+  1018→              <p className="text-[15px] leading-relaxed text-gray-800 mb-4">
+  1019→                <strong>Spire</strong> reported FY2025 total revenue up 4.5% to
+  1020→                £1.58bn and adjusted EBITDA up 3.2% to £268.6m (from £260.0m in
+  1021→                2024) — a useful margin benchmark. On the value fitness side,{" "}
+  1022→                <strong>PureGym added 43 UK sites</strong> in the 12 months to
+  1023→                31 March 2025, per Leisure DB.
+  1024→              </p>
+  1025→
+  1026→              {/* Issue 5 */}
+  1027→              <h3 className="subsection-heading">
+  1028→                3.5 NHS-Commissioning Volatility
+  1029→              </h3>
+  1030→              <p className="text-[15px] leading-relaxed text-gray-800 mb-4">
+  1031→                The independent sector&apos;s NHS-funded income is tightening.
+  1032→                Spire&apos;s CFO warned on its FY2025 earnings call (5 March
+  1033→                2026) that &ldquo;multiple integrated care boards have imposed
+  1034→                activity management plans … we expect NHS revenue to be down
+  1035→                about 25% in Q1&rdquo; 2026, with NHS work representing 30% of
+  1036→                hospital revenue — a &ldquo;material uncertainty.&rdquo;
+  1037→                Nuffield&apos;s NHS-funded activity (Patient Choice, community
+  1038→                diagnostic centres, waiting-list initiatives) faces the same
+  1039→                headwind.
+  1040→              </p>
+  1041→
+  1042→              {/* Issue 6 */}
+  1043→              <h3 className="subsection-heading">
+  1044→                3.6 Workforce and Digital/BI Maturity
+  1045→              </h3>
+  1046→              <p className="text-[15px] leading-relaxed text-gray-800 mb-4">
+  1047→                Staff-related costs rose to £566m in 2025 while average headcount
+  1048→                fell 4% to 18,566 — a productivity/efficiency signal. On digital,
+  1049→                Nuffield delivered a{" "}
+  1050→                <strong>
+  1051→                  consultant-booking integration with Bupa
+  1052→                </strong>
+  1053→                , indicating active but still-maturing interoperability.
+  1054→                Data/BI maturity and a fully &ldquo;connected&rdquo; digital
+  1055→                member–patient journey remain a gap versus the strategic promise
+  1056→                of the connected-health model.
+  1057→              </p>
+  1058→            </section>
+  1059→
+  1060→            {/* ══════════════════════════════════════════
+  1061→                MARKET OUTLOOK
+  1062→            ══════════════════════════════════════════ */}
+  1063→            <section id="market-outlook" className="scroll-mt-20 mb-14">
+  1064→              <h2 className="section-heading">4. Market Outlook to 2030</h2>
+  1065→
+  1066→              <h3 className="subsection-heading">
+  1067→                4.1 UK Private Acute Healthcare: Growth Cooling, Mix Shifting
+  1068→              </h3>
+  1069→
+  1070→              <p className="text-[15px] leading-relaxed text-gray-800 mb-3">
+  1071→                LaingBuisson&apos;s 10th-edition{" "}
+  1072→                <em>Private Acute Healthcare UK Market Report</em> values the
+  1073→                total UK market at <strong>£13.79bn in 2024</strong>, with growth
+  1074→                having &ldquo;fallen back to 6.9% in 2024 (4.2% in real
+  1075→                terms)&rdquo; after three years of 9.8–13.7% growth. Independent
+  1076→                acute hospitals were £7.2bn, clinics £5.73bn, and NHS Private
+  1077→                Patient Units £852m (+13.4% real).
+  1078→              </p>
+  1079→
+  1080→              <p className="text-[15px] leading-relaxed text-gray-800 mb-3">
+  1081→                Critically, <strong>self-pay has plateaued</strong> (growth &lt;
+  1082→                0.1% in 2024) as consumers cut discretionary spend — wider
+  1083→                economic uncertainty, not improved NHS access, is the cause. PMI
+  1084→                covered 6.5m people in 2024 with £4bn of claims (+13%). One
+  1085→                external forecast models the UK private healthcare market growing
+  1086→                at <strong>~3.4% CAGR to 2033</strong>; treat as a projection.
+  1087→              </p>
+  1088→
+  1089→              <div className="callout-box">
+  1090→                <p className="callout-title">
+  1091→                  <TrendingUp className="inline h-4 w-4 mr-1.5 -mt-0.5" />
+  1092→                  Interpretation for Nuffield
+  1093→                </p>
+  1094→                <p className="text-sm text-gray-800 leading-relaxed">
+  1095→                  The demand engine is rotating from self-pay (cooling) toward
+  1096→                  PMI (resilient) and NHS PPU-style activity (growing).{" "}
+  1097→                  <strong>Payor-mix agility</strong> — not blanket volume growth
+  1098→                  — is the 2026–2030 winning move.
+  1099→                </p>
+  1100→              </div>
+  1101→
+  1102→              <h3 className="subsection-heading">
+  1103→                4.2 NHS Waiting Lists: High, but Falling
+  1104→              </h3>
+  1105→
+  1106→              <p className="text-[15px] leading-relaxed text-gray-800 mb-3">
+  1107→                The waiting list peaked at{" "}
+  1108→                <strong>7.7m (Sept 2023)</strong>, fell to 7.29m by end-2025,
+  1109→                and by <strong>April 2026 stood at 7.22m cases</strong> (~6.11m
+  1110→                individual patients), per BMA analysis of NHS England RTT data
+  1111→                (having briefly touched 7.11m in March 2026, the lowest since
+  1112→                late 2022). NHS England reports that in March 2026,{" "}
+  1113→                <strong>65.3% of patients were within the 18-week standard</strong>{" "}
+  1114→                — &ldquo;the largest year-on-year reduction in 16 years&rdquo; —
+  1115→                but still far from the{" "}
+  1116→                <strong>
+  1117→                  92% constitutional standard the government has pledged to
+  1118→                  restore by March 2029
+  1119→                </strong>
+  1120→                . A structurally high list persists, sustaining private demand,
+  1121→                even as headline numbers slowly improve.
+  1122→              </p>
+  1123→
+  1124→              {/* NHS Waiting List Chart */}
+  1125→              <div className="figure-container">
+  1126→                <img
+  1127→                  src="/charts/nhs_waitinglist_trajectory.png"
+  1128→                  alt="NHS Waiting List Trajectory"
+  1129→                  loading="lazy"
+  1130→                />
+  1131→                <p className="figure-caption">
+  1132→                  <strong>Figure 5.</strong> NHS England RTT waiting list
+  1133→                  trajectory (left axis, millions of cases) and % within 18-week
+  1134→                  standard (right axis). Dashed gold line: 92% constitutional
+  1135→                  target pledged by March 2029.
+  1136→                </p>
+  1137→              </div>
+  1138→
+  1139→              <h3 className="subsection-heading">
+  1140→                4.3 UK Fitness: Record Highs, Value-Led Growth
+  1141→              </h3>
+  1142→
+  1143→              <p className="text-[15px] leading-relaxed text-gray-800 mb-3">
+  1144→                Per Leisure DB&apos;s{" "}
+  1145→                <em>State of the UK Fitness Industry Report 2025</em>:{" "}
+  1146→                <strong>7,202 gyms</strong>, <strong>11.3m members</strong>{" "}
+  1147→                (+5.4%), <strong>16.6% penetration</strong> and market value up
+  1148→                over £500m to <strong>£6.5bn</strong> — all-time highs.
+  1149→                ukactive&apos;s 2026 report cites penetration reaching 18% and
+  1150→                12.2m members.
+  1151→              </p>
+  1152→
+  1153→              <p className="text-[15px] leading-relaxed text-gray-800 mb-3">
+  1154→                Growth is disproportionately{" "}
+  1155→                <strong>value-led</strong> (PureGym, The Gym Group, JD Gyms own
+  1156→                94% of low-cost clubs), with &ldquo;omni-fitness&rdquo; and
+  1157→                wellness/recovery cited as the emerging &ldquo;blue ocean&rdquo;
+  1158→                — directly relevant to Nuffield&apos;s connected-health
+  1159→                advantage.
+  1160→              </p>
+  1161→            </section>
+  1162→
+  1163→            {/* ══════════════════════════════════════════
+  1164→                RECOMMENDATIONS
+  1165→            ══════════════════════════════════════════ */}
+  1166→            <section id="recommendations" className="scroll-mt-20 mb-14">
+  1167→              <h2 className="section-heading">
+  1168→                5. Recommendations (as of July 2026)
+  1169→              </h2>
+  1170→
+  1171→              {/* A. Commercial */}
+  1172→              <h3 className="subsection-heading">
+  1173→                A. Commercial / Trading (Hospitals)
+  1174→              </h3>
+  1175→              <div className="space-y-2.5 mb-3 ml-4">
+  1176→                {[
+  1177→                  {
+  1178→                    n: 1,
+  1179→                    text: (
+  1180→                      <>
+  1181→                        <strong>Rebalance payor mix toward PMI and higher-acuity private work</strong> as self-pay cools and NHS commissioning tightens. Benchmark pricing/acuity optimisation against Spire's margin discipline (17.8% hospitals EBITDA margin).
+  1182→                      </>
+  1183→                    ),
+  1184→                  },
+  1185→                  {
+  1186→                    n: 2,
+  1187→                    text: (
+  1188→                      <>
+  1189→                        <strong>Hedge NHS-commissioning volatility.</strong> Assume a Spire-style NHS revenue shock scenario (~25% Q1 dips) in 2026 budgeting; diversify across ICBs and lean into community diagnostic centre and Patient Choice channels where funded.
+  1190→                      </>
+  1191→                    ),
+  1192→                  },
+  1193→                  {
+  1194→                    n: 3,
+  1195→                    text: (
+  1196→                      <>
+  1197→                        <strong>Capture displaced waiting-list demand</strong> in the longest-wait specialties (orthopaedics, ophthalmology) where the independent sector already dominates NHS-funded activity.
+  1198→                      </>
+  1199→                    ),
+  1200→                  },
+  1201→                ].map((item) => (
+  1202→                  <div key={item.n} className="flex items-start gap-2.5">
+  1203→                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">
+  1204→                      {item.n}
+  1205→                    </span>
+  1206→                    <p className="text-sm text-gray-800 leading-relaxed">
+  1207→                      {item.text}
+  1208→                    </p>
+  1209→                  </div>
+  1210→                ))}
+  1211→              </div>
+  1212→              <p className="text-xs text-[#6E7682] border-l-2 border-[#C49628] pl-3 py-1.5 bg-[#FDF5E6] rounded-r-md mb-6">
+  1213→                <strong className="text-[#C49628]">Trigger to change course:</strong>{" "}
+  1214→                if PMI claims growth falls below ~5% or self-pay declines
+  1215→                year-on-year for two consecutive quarters, accelerate NHS-funded
+  1216→                and corporate/occupational-health channels.
+  1217→              </p>
+  1218→
+  1219→              {/* B. Fitness */}
+  1220→              <h3 className="subsection-heading">
+  1221→                B. Fitness & Wellbeing (The Fix-It Priority)
+  1222→              </h3>
+  1223→              <div className="space-y-2.5 mb-3 ml-4">
+  1224→                {[
+  1225→                  {
+  1226→                    n: 1,
+  1227→                    text: (
+  1228→                      <>
+  1229→                        <strong>Fund a systematic, published multi-year equipment-refresh cycle</strong> (target: no cardio/resistance asset beyond ~7 years of commercial life). The Crawley refit is the template — scale it.
+  1230→                      </>
+  1231→                    ),
+  1232→                  },
+  1233→                  {
+  1234→                    n: 2,
+  1235→                    text: (
+  1236→                      <>
+  1237→                        <strong>Tighten maintenance SLAs</strong> with transparent local reporting; &ldquo;out-of-order for months&rdquo; is the single most cited churn driver.
+  1238→                      </>
+  1239→                    ),
+  1240→                  },
+  1241→                  {
+  1242→                    n: 3,
+  1243→                    text: (
+  1244→                      <>
+  1245→                        <strong>Protect the price premium with proof.</strong> Bundle connected-health value (physiotherapy, GP, health assessments, Joint Pain Programme) into membership tiers so the premium is justified by outcomes, not brand alone.
+  1246→                      </>
+  1247→                    ),
+  1248→                  },
+  1249→                  {
+  1250→                    n: 4,
+  1251→                    text: (
+  1252→                      <>
+  1253→                        <strong>Simplify cancellation and be transparent on price rises</strong> to remove a recurring reputational irritant.
+  1254→                      </>
+  1255→                    ),
+  1256→                  },
+  1257→                ].map((item) => (
+  1258→                  <div key={item.n} className="flex items-start gap-2.5">
+  1259→                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">
+  1260→                      {item.n}
+  1261→                    </span>
+  1262→                    <p className="text-sm text-gray-800 leading-relaxed">
+  1263→                      {item.text}
+  1264→                    </p>
+  1265→                  </div>
+  1266→                ))}
+  1267→              </div>
+  1268→              <p className="text-xs text-[#6E7682] border-l-2 border-[#C49628] pl-3 py-1.5 bg-[#FDF5E6] rounded-r-md mb-6">
+  1269→                <strong className="text-[#C49628]">Trigger to change course:</strong>{" "}
+  1270→                if fitness net member growth or Trustpilot fitness sentiment
+  1271→                deteriorates, prioritise capex reallocation from expansion to
+  1272→                estate renewal.
+  1273→              </p>
+  1274→
+  1275→              {/* C. Connected Health */}
+  1276→              <h3 className="subsection-heading">C. Connected Health & Digital/BI</h3>
+  1277→              <div className="space-y-2.5 mb-3 ml-4">
+  1278→                {[
+  1279→                  {
+  1280→                    n: 1,
+  1281→                    text: (
+  1282→                      <>
+  1283→                        <strong>Weaponise the connected model</strong> — hospital + gym + clinic + workplace is the one thing PureGym, David Lloyd, Spire or Circle cannot each replicate. Make prevention-to-treatment referral pathways the core brand narrative (aligned to the &ldquo;wellness/recovery blue ocean&rdquo; and the NHS prevention agenda).
+  1284→                      </>
+  1285→                    ),
+  1286→                  },
+  1287→                  {
+  1288→                    n: 2,
+  1289→                    text: (
+  1290→                      <>
+  1291→                        <strong>Extend interoperability</strong> beyond the Bupa booking integration; invest in member/patient data unification and BI maturity to drive retention analytics and payor-mix optimisation.
+  1292→                      </>
+  1293→                    ),
+  1294→                  },
+  1295→                ].map((item) => (
+  1296→                  <div key={item.n} className="flex items-start gap-2.5">
+  1297→                    <span className="flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">
+  1298→                      {item.n}
+  1299→                    </span>
+  1300→                    <p className="text-sm text-gray-800 leading-relaxed">
+  1301→                      {item.text}
+  1302→                    </p>
+  1303→                  </div>
+  1304→                ))}
+  1305→              </div>
+  1306→
+  1307→              {/* D. Estate */}
+  1308→              <h3 className="subsection-heading">D. Estate Rationalisation</h3>
+  1309→              <p className="text-[15px] leading-relaxed text-gray-800">
+  1310→                Continue disciplined pruning (Merton Abbey, St Bartholomew&apos;s)
+  1311→                where sites are sub-scale or strategically misaligned,
+  1312→                redeploying capital into estate renewal and connected-health
+  1313→                capacity.
+  1314→              </p>
+  1315→            </section>
+  1316→
+  1317→            {/* ══════════════════════════════════════════
+  1318→                CAVEATS
+  1319→            ══════════════════════════════════════════ */}
+  1320→            <section id="caveats" className="scroll-mt-20 mb-14">
+  1321→              <h2 className="section-heading">6. Caveats & Data Notes</h2>
+  1322→
+  1323→              <div className="caveat-box">
+  1324→                <div className="space-y-2.5">
+  1325→                  {[
+  1326→                    {
+  1327→                      bold: "Derived figures.",
+  1328→                      text: "2025 adjusted EBITDA is reported as \"record ~£123m\" (task reference £122.7m); growth was reported as +33.5%. The implied 2024 comparative (~£92m) is derived, not directly stated. 2025 divisional percentage growth (+3.3% hospitals, +3.7% fitness) matches the task brief; the absolute £-increases (+£34.6m, +£12.3m) are confirmed by trade press.",
+  1329→                    },
+  1330→                    {
+  1331→                      bold: "CQC ratings.",
+  1332→                      text: "\"100% of hospitals rated Good or Outstanding\" is confirmed for 2022 and is a consistent Nuffield claim; a distinct 2025-dated 100% metric could not be independently re-verified from a 2025 source. Historic figures around 94% appear in earlier communications.",
+  1333→                    },
+  1334→                    {
+  1335→                      bold: "Trustpilot",
+  1336→                      text: "(4.4/5) reflects self-selected reviewers and mixes hospital and fitness feedback; complaint-theme charts are illustrative, not a statistically weighted sample.",
+  1337→                    },
+  1338→                    {
+  1339→                      bold: "Market forecasts",
+  1340→                      text: "(e.g. ~3.4% CAGR to 2033; ukactive 18% penetration) are third-party projections and subject to revision.",
+  1341→                    },
+  1342→                    {
+  1343→                      bold: "n/d",
+  1344→                      text: "in tables = not disclosed / not located in public sources within scope.",
+  1345→                    },
+  1346→                  ].map((item, i) => (
+  1347→                    <div key={i} className="flex items-start gap-2">
+  1348→                      <Shield className="h-3.5 w-3.5 text-[#C49628] flex-shrink-0 mt-0.5" />
+  1349→                      <p className="text-xs text-gray-700 leading-relaxed">
+  1350→                        <strong>{item.bold}</strong> {item.text}
+  1351→                      </p>
+  1352→                    </div>
+  1353→                  ))}
+  1354→                </div>
+  1355→              </div>
+  1356→            </section>
+  1357→
+  1358→            {/* ══════════════════════════════════════════
+  1359→                SOURCES
+  1360→            ══════════════════════════════════════════ */}
+  1361→            <section id="sources" className="scroll-mt-20 mb-14">
+  1362→              <h2 className="section-heading">Sources</h2>
+  1363→              <div className="columns-1 sm:columns-2 gap-6">
+  1364→                <ol className="list-decimal list-inside space-y-1.5 text-xs text-gray-700 leading-relaxed">
+  1365→                  {SOURCES.map((source, i) => (
+  1366→                    <li key={i} className="break-inside-avoid">
+  1367→                      {source}
+  1368→                    </li>
+  1369→                  ))}
+  1370→                </ol>
+  1371→              </div>
+  1372→            </section>
+  1373→          </div>
+  1374→        </main>
+  1375→      </div>
+  1376→
+  1377→      {/* ══════════ STICKY FOOTER ══════════ */}
+  1378→      <footer className="border-t border-gray-200 bg-white mt-auto">
+  1379→        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-12 flex items-center justify-between text-[11px] text-[#6E7682]">
+  1380→          <span>Nuffield Health — Decade Review & Outlook to 2030</span>
+  1381→          <span>Independent Analytical Report · Data to July 2026</span>
+  1382→        </div>
+  1383→      </footer>
+  1384→
+  1385→      {/* ══════════ BACK TO TOP BUTTON ══════════ */}
+  1386→      {showBackToTop && (
+  1387→        <button
+  1388→          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+  1389→          className="no-print fixed bottom-6 right-6 z-50 w-10 h-10 rounded-full bg-[#002D72] text-white shadow-lg flex items-center justify-center hover:bg-[#001D4F] transition-colors"
+  1390→          aria-label="Back to top"
+  1391→        >
+  1392→          <ArrowUp className="h-4 w-4" />
+  1393→        </button>
+  1394→      )}
+  1395→    </div>
+  1396→  );
+  1397→}

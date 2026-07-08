@@ -76,3 +76,61 @@ Work Log:
 
 Stage Summary:
 - Cron job active, triggers every 15 minutes for continuous development review
+
+---
+Task ID: 5
+Agent: webDevReview (Round 1)
+Task: QA, bug fixes, styling enhancements, and feature additions
+
+Work Log:
+- QA via agent-browser: verified all 8 sections, 7 images (logo + 6 charts), 3 tables, 9 sections
+- Desktop (1920x1080) and mobile (iPhone 14) viewports tested
+- Zero console errors, zero runtime errors
+
+Bugs Fixed:
+- Double plus sign in surplus column: "++2.6m" → "+£2.6m" (data had "+2.6" prefix, code added another "+")
+- Missing £ symbol in deficit cells: "(23.8)m" → "(£23.8m)"
+- Surplus/deficit rendering logic rewritten to correctly handle all formats
+
+Styling Enhancements:
+- Reading progress bar: gradient (navy → accent → cyan) fixed at top of viewport
+- Animated section reveals: IntersectionObserver-based fade-in-up on scroll
+- KPI cards: gradient background (135deg navy), subtle radial highlight, shadow, icon per card, hover scale effect
+- Section headings: added accent underline pseudo-element (::after)
+- Subsection headings: left border accent line (3px solid #0078AA)
+- Tables: rounded corners (8px), improved hover states, larger padding, last-row border cleanup
+- Callout boxes: larger radius (8px), increased padding
+- Figure containers: larger radius (10px), hover shadow effect, hover border color change
+- Corporate Context timeline: converted bullet points to visual timeline with dot markers, year badges, accent border
+- "Three things to know": converted to cards with gradient number badges and background
+- Trustpilot quotes: added background cards with left red border accent
+- Warning callout for Issue 3.1: red-tinted styling instead of default blue
+- Back-to-top button: hover scale + active press effect
+- Dark mode: full dark theme with appropriate color overrides
+- Body font smoothing: -webkit-font-smoothing, -moz-osx-font-smoothing
+- CSS transitions on background/border for smooth dark mode toggle
+
+Features Added:
+- Dark mode toggle: Moon/Sun icon button in header, toggles `.dark` class on `<html>`
+- Reading progress indicator: both in top bar (1px gradient) and sidebar (percentage text + progress bar)
+- Section bookmarking: Bookmark/BookmarkCheck icons on sidebar nav items, hover-reveal on desktop, inline on exec summary
+- Chart zoom modal: Click any chart to open full-screen modal with:
+  - Dark overlay with backdrop blur
+  - Sticky header with chart title and close button (X)
+  - Full-size chart image
+  - "Download PNG" link at bottom
+  - ESC key to close
+  - Click outside to close
+  - Body scroll lock while open
+- Sidebar "At a Glance" mini KPI grid: 4 key metrics in 2×2 grid below Quick Facts
+- Footer: added external link to nuffieldhealth.com with ExternalLink icon
+- KPI cards: individual icons (TrendingUp, BarChart3, HeartPulse, TrendingDown, Activity, Users)
+- Mobile nav: click-outside-to-close behavior
+- Logo dark mode: `dark:brightness-0 dark:invert` for visibility on dark backgrounds
+
+Stage Summary:
+- All bugs fixed, verified via agent-browser cell text inspection
+- 7 major styling improvements, 6 new features added
+- Zero lint errors, zero browser errors
+- Dark mode fully functional across all components
+- Chart modal component (ZoomableFigure + ChartModal) ready for user interaction
