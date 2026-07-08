@@ -10,6 +10,7 @@ import {
   Link2, Check, ChevronRight, Clock, CalendarDays, Scale,
   ArrowRight, Eye, Type, Minus, Plus, RotateCcw, ChevronsUpDown,
   Search, ArrowDownUp, ArrowLeft, ChevronUp, ChevronDown,
+  Copy, Trophy, PoundSterling, Handshake, Gem,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -123,19 +124,21 @@ const ISSUES = [
     id: "issue-4", num: "3.4", title: "Competitive Intensity", severity: "low",
     content: (
       <>
-        <div className="overflow-x-auto mb-4 -mx-4 sm:mx-0 px-4 sm:px-0">
-          <table className="report-table min-w-[500px]">
-            <thead><tr><th>Arena</th><th>Key Competitors</th><th>Benchmark</th></tr></thead>
-            <tbody>
-              {COMPETITOR_DATA.map((row) => (
-                <tr key={row.arena} className={`${row.highlight ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""} hover:bg-[#E9F1F7]/60 dark:hover:bg-gray-800/60 transition-colors`}>
-                  <td className="font-semibold text-[#002D72] dark:text-[#4DA3D4]">{row.arena}</td>
-                  <td className="text-sm text-gray-700 dark:text-gray-300">{row.competitors}</td>
-                  <td className="text-sm text-gray-600 dark:text-gray-400">{row.benchmark}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="grid gap-3 mb-4 sm:grid-cols-3">
+          {COMPETITOR_DATA.map((row, i) => {
+            const icons = [Hospital, Dumbbell, Activity];
+            const Icon = icons[i] || Activity;
+            return (
+              <div key={row.arena} className="competitor-card pl-5">
+                <div className="flex items-center gap-2 mb-2">
+                  <Icon className="h-4 w-4 text-[#0078AA] dark:text-[#0099CC]" />
+                  <span className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4]">{row.arena}</span>
+                </div>
+                <p className="text-xs text-gray-600 dark:text-gray-400 mb-1.5">{row.competitors}</p>
+                <p className="text-[11px] font-medium text-[#4B5563] dark:text-gray-500 bg-gray-50 dark:bg-gray-800/50 rounded px-2 py-1">{row.benchmark}</p>
+              </div>
+            );
+          })}
         </div>
         <p className="text-xs text-[#6E7682] dark:text-gray-500 mb-4 italic">Table 3. Selected competitor context (latest reported figures).</p>
         <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300"><strong>Spire</strong> reported FY2025 total revenue up 4.5% to £1.58bn and adjusted EBITDA up 3.2% to £268.6m — a useful margin benchmark. <strong>PureGym added 43 UK sites</strong> in the 12 months to 31 March 2025, per Leisure DB.</p>
@@ -271,6 +274,20 @@ function ShareToast({ show, onDone }: { show: boolean; onDone: () => void }) {
   );
 }
 
+/* ─────────── COPY TABLE BUTTON ─────────── */
+function CopyTableButton({ headers, rows }: { headers: string[]; rows: (string | number)[][] }) {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = useCallback(() => {
+    const csv = [headers.join(","), ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
+    navigator.clipboard.writeText(csv).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
+  }, [headers, rows]);
+  return (
+    <button onClick={handleCopy} className={`copy-btn no-print ${copied ? "copied" : ""}`}>
+      {copied ? <><Check className="h-3 w-3" /> Copied</> : <><Copy className="h-3 w-3" /> Copy CSV</>}
+    </button>
+  );
+}
+
 /* ─────────── SEARCH OVERLAY ─────────── */
 function SearchOverlay({ open, onClose, searchKey }: { open: boolean; onClose: () => void; searchKey: number }) {
   const [query, setQuery] = useState("");
@@ -394,6 +411,7 @@ export default function ReportPage() {
   const [issuesExpanded, setIssuesExpanded] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchKey, setSearchKey] = useState(0);
+  const [navPulseId, setNavPulseId] = useState<string | null>(null);
   const mainRef = useRef<HTMLDivElement>(null);
 
   /* Sortable financial table */
@@ -428,7 +446,10 @@ export default function ReportPage() {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
-  const scrollToSection = useCallback((id: string) => { const el = document.getElementById(id); if (el) { el.scrollIntoView({ behavior: "smooth" }); setMobileNavOpen(false); } }, []);
+  const scrollToSection = useCallback((id: string) => {
+    const el = document.getElementById(id);
+    if (el) { el.scrollIntoView({ behavior: "smooth" }); setMobileNavOpen(false); setNavPulseId(id); setTimeout(() => setNavPulseId(null), 600); }
+  }, []);
   const handlePrint = useCallback(() => { window.print(); }, []);
   const toggleBookmark = useCallback((id: string) => { setBookmarkedSections((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }); }, []);
   const handleShare = useCallback(() => { navigator.clipboard.writeText(window.location.href).then(() => setShareToast(true)).catch(() => {}); }, []);
@@ -526,7 +547,7 @@ export default function ReportPage() {
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 md:hidden no-print">
         <div className="flex items-center gap-1.5 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm rounded-full px-3 py-2 shadow-lg border border-gray-200 dark:border-gray-800">
           {NAV_ITEMS.map((item, i) => (
-            <button key={item.id} onClick={() => scrollToSection(item.id)} className={`w-2.5 h-2.5 rounded-full transition-all duration-200 ${activeIdx === i ? "bg-[#002D72] dark:bg-[#4DA3D4] scale-125" : "bg-gray-300 dark:bg-gray-600 hover:bg-gray-400"}`} aria-label={item.shortLabel} title={item.label} />
+            <button key={item.id} onClick={() => scrollToSection(item.id)} className={`w-3 h-3 rounded-full transition-all duration-200 ${activeIdx === i ? "bg-[#002D72] dark:bg-[#4DA3D4] scale-125" : "bg-gray-300 dark:bg-gray-600 hover:bg-gray-400"}`} aria-label={item.shortLabel} title={item.label} />
           ))}
         </div>
       </div>
@@ -552,7 +573,7 @@ export default function ReportPage() {
                 const isActive = activeSection === item.id;
                 return (
                   <div key={item.id} className="flex items-center group">
-                    <button onClick={() => scrollToSection(item.id)} className={`flex-1 text-left px-3 py-2.5 text-[13px] rounded-md flex items-center gap-3 transition-all duration-200 ${isActive ? "nav-link-active bg-[#E9F1F7] dark:bg-gray-800 font-semibold border-l-4 border-[#002D72]" : "text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-gray-50 dark:hover:bg-gray-800/50 border-l-4 border-transparent"}`}>
+                    <button onClick={() => scrollToSection(item.id)} className={`flex-1 text-left px-3 py-2.5 text-[13px] rounded-md flex items-center gap-3 transition-all duration-200 ${isActive ? "nav-link-active bg-[#E9F1F7] dark:bg-gray-800 font-semibold border-l-4 border-[#002D72]" : "text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-gray-50 dark:hover:bg-gray-800/50 border-l-4 border-transparent"} ${navPulseId === item.id ? "nav-pulse" : ""}`}>
                       <item.icon className={`h-3.5 w-3.5 flex-shrink-0 ${isActive ? "text-[#002D72] dark:text-[#4DA3D4]" : ""}`} /><span>{item.label}</span>
                     </button>
                     <button onClick={() => toggleBookmark(item.id)} className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity ${bm ? "!opacity-100 text-[#C49628]" : "text-gray-400 hover:text-[#C49628]"}`} aria-label={bm ? "Remove bookmark" : "Bookmark section"}>
@@ -573,10 +594,11 @@ export default function ReportPage() {
             <div className="px-3">
               <p className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase mb-3">At a Glance</p>
               <div className="grid grid-cols-2 gap-2">
-                {[{ l: "Income", v: "£1.48bn" }, { l: "EBITDA", v: "~£123m" }, { l: "Social Value", v: "£166m" }, { l: "EBITDA Δ", v: "+33.5%" }].map((k) => (
-                  <div key={k.l} className="bg-gray-50 dark:bg-gray-800/50 rounded-md p-2.5 text-center hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                    <div className="text-base font-bold text-[#002D72] dark:text-[#4DA3D4]">{k.v}</div>
-                    <div className="text-[9px] text-[#6E7682] dark:text-gray-500 mt-0.5">{k.l}</div>
+                {[{ l: "Income", v: "£1.48bn", icon: PoundSterling }, { l: "EBITDA", v: "~£123m", icon: Trophy }, { l: "Social Value", v: "£166m", icon: Handshake }, { l: "EBITDA Δ", v: "+33.5%", icon: Gem }].map((k) => (
+                  <div key={k.l} className="glance-card rounded-lg p-2.5 text-center">
+                    <k.icon className="h-3 w-3 mx-auto mb-1 text-[#0078AA] dark:text-[#0099CC] opacity-60" />
+                    <div className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4]">{k.v}</div>
+                    <div className="text-[9px] text-[#4B5563] dark:text-gray-500 mt-0.5">{k.l}</div>
                   </div>
                 ))}
               </div>
@@ -602,6 +624,7 @@ export default function ReportPage() {
             <section className="mb-16 relative overflow-hidden">
               {/* Animated gradient mesh background */}
               <div className="absolute inset-0 -z-10">
+                <div className="absolute inset-0 cover-dot-pattern" />
                 <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-[#002D72]/[0.03] via-transparent to-[#0078AA]/[0.04] dark:from-[#4DA3D4]/[0.05] dark:via-transparent dark:to-[#0099CC]/[0.06]" />
                 <div className="absolute top-[10%] right-[5%] w-64 h-64 rounded-full bg-[#002D72]/[0.06] dark:bg-[#4DA3D4]/[0.06] blur-3xl" style={{ animation: "float 12s ease-in-out infinite" }} />
                 <div className="absolute bottom-[15%] left-[3%] w-80 h-80 rounded-full bg-[#0078AA]/[0.05] dark:bg-[#0099CC]/[0.05] blur-3xl" style={{ animation: "floatReverse 15s ease-in-out infinite" }} />
@@ -622,7 +645,7 @@ export default function ReportPage() {
 
                 <div className="text-center mb-8">
                   <h1 className="text-4xl sm:text-5xl font-extrabold text-[#002D72] dark:text-[#4DA3D4] leading-tight tracking-tight">Nuffield Health</h1>
-                  <p className="mt-3 text-lg sm:text-xl text-[#0078AA] dark:text-[#0099CC] font-semibold leading-snug max-w-2xl mx-auto">A Decade of Performance, Present Challenges<br className="hidden sm:block" /> and the Road to 2030</p>
+                  <p className="mt-3 text-lg sm:text-xl text-[#0078AA] dark:text-[#0099CC] font-semibold leading-relaxed max-w-2xl mx-auto">A Decade of Performance, Present Challenges<br className="hidden sm:block" /> and the Road to 2030</p>
                 </div>
 
                 <div className="h-1.5 rounded-full mb-8 bg-gradient-to-r from-[#002D72] via-[#0078AA] to-[#00B4D8]" />
@@ -660,6 +683,7 @@ export default function ReportPage() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
                 {[{ v: "£1.48bn", l: "Group Income (2025)", icon: TrendingUp }, { v: "~£123m", l: "Adjusted EBITDA (Record)", icon: BarChart3 }, { v: "£166m", l: "Social Value Created", icon: HeartPulse }, { v: "(£58.8m)", l: "Post-Tax Deficit", icon: TrendingDown }, { v: "+33.5%", l: "EBITDA Growth YoY", icon: Activity }, { v: "18,566", l: "Avg. Employees", icon: Users }].map((kpi) => (
                   <div key={kpi.l} className="kpi-card group hover:scale-[1.02] transition-transform duration-200">
+                    <div className="kpi-shine" />
                     <kpi.icon className="h-4 w-4 mb-1.5 opacity-60 group-hover:opacity-100 transition-opacity" />
                     <div className="kpi-value">{kpi.v}</div>
                     <div className="kpi-label">{kpi.l}</div>
@@ -726,7 +750,7 @@ export default function ReportPage() {
             {/* ── Section Divider ── */}
             <div className="flex items-center gap-4 my-10 no-print section-divider">
               <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
-              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Corporate Context</span>
+              <div className="section-divider-diamond" />
               <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
             </div>
 
@@ -767,7 +791,7 @@ export default function ReportPage() {
             {/* ── Section Divider ── */}
             <div className="flex items-center gap-4 my-10 no-print section-divider">
               <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
-              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Financial Performance</span>
+              <div className="section-divider-diamond" />
               <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
             </div>
 
@@ -812,7 +836,10 @@ export default function ReportPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-[#6E7682] dark:text-gray-500 mb-2 italic">Table 1. Consolidated financial summary (£m). Click column headers to sort. <ArrowDownUp className="inline h-3 w-3" /> = sortable.</p>
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs text-[#6E7682] dark:text-gray-500 italic">Table 1. Consolidated financial summary (£m). Click column headers to sort. <ArrowDownUp className="inline h-3 w-3" /> = sortable.</p>
+                <CopyTableButton headers={["Year", "Income (£m)", "Surplus/(Deficit) (£m)", "EBITDA (£m)", "Social Value (£m)", "Notes"]} rows={finSort.sorted.map((r) => [r.year, r.income, r.surplus, r.ebitda, r.socialValue, r.notes])} />
+              </div>
               <ZoomableFigure src="/charts/revenue_trend_2016_2026.png" alt="Revenue Trend 2016-2025" caption={<><strong>Figure 1.</strong> Group income (£m, bars) with adjusted EBITDA overlay (line, 2022–2025). 2020 bar shaded grey to mark the COVID-19 impact.</>} />
               <ZoomableFigure src="/charts/deficit_vs_ebitda.png" alt="Deficit vs EBITDA" caption={<><strong>Figure 2.</strong> Post-tax surplus/(deficit) (red/green bars) vs. adjusted EBITDA (blue bars, 2022–2025). The visual disconnect between rising EBITDA and persistent headline deficit is the defining financial narrative.</>} />
 
@@ -845,13 +872,16 @@ export default function ReportPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-[#6E7682] dark:text-gray-500 mb-6 italic">Table 2. Divisional revenue (£m). 2025 row shows YoY growth rather than absolute revenue.</p>
+              <div className="flex items-center justify-between mb-6">
+                <p className="text-xs text-[#6E7682] dark:text-gray-500 italic">Table 2. Divisional revenue (£m). 2025 row shows YoY growth rather than absolute revenue.</p>
+                <CopyTableButton headers={["Year", "Hospitals", "Fitness/Other", "YoY Hosp.", "YoY Fit.", "Comment"]} rows={divSort.sorted.map((r) => [r.year, r.hospitals, r.fitness, r.yoyHosp, r.yoyFit, r.comment])} />
+              </div>
               <ZoomableFigure src="/charts/divisional_revenue_split.png" alt="Divisional Revenue Split" caption={<><strong>Figure 3.</strong> Absolute and percentage divisional revenue split, 2022–2024. Hospitals consistently account for ~71–72% of group income.</>} />
             </AnimatedSection>
 
             <div className="flex items-center gap-4 my-10 no-print section-divider">
               <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
-              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Key Issues</span>
+              <div className="section-divider-diamond" />
               <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
             </div>
 
@@ -877,7 +907,7 @@ export default function ReportPage() {
 
             <div className="flex items-center gap-4 my-10 no-print section-divider">
               <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
-              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Market Outlook</span>
+              <div className="section-divider-diamond" />
               <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
             </div>
 
@@ -903,7 +933,7 @@ export default function ReportPage() {
 
             <div className="flex items-center gap-4 my-10 no-print section-divider">
               <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
-              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Recommendations</span>
+              <div className="section-divider-diamond" />
               <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
             </div>
 
@@ -940,7 +970,7 @@ export default function ReportPage() {
 
             <div className="flex items-center gap-4 my-10 no-print section-divider">
               <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
-              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Caveats &amp; Sources</span>
+              <div className="section-divider-diamond" />
               <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
             </div>
 
@@ -968,9 +998,14 @@ export default function ReportPage() {
             <AnimatedSection id="sources" className="mb-14">
               <h2 className="section-heading">Sources</h2>
               <div className="columns-1 sm:columns-2 gap-6">
-                <ol className="list-decimal list-inside space-y-1.5 text-xs text-gray-700 dark:text-gray-400 leading-relaxed">
-                  {SOURCES.map((s, i) => (<li key={i} className="break-inside-avoid hover:text-[#002D72] dark:hover:text-[#4DA3D4] transition-colors cursor-default">{s}</li>))}
-                </ol>
+                <div className="space-y-1.5">
+                  {SOURCES.map((s, i) => (
+                    <div key={i} className="source-item flex items-start text-xs text-gray-700 dark:text-gray-400 leading-relaxed cursor-default">
+                      <span className="source-num">{i + 1}</span>
+                      <span>{s}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </AnimatedSection>
           </div>
@@ -990,8 +1025,12 @@ export default function ReportPage() {
 
       {/* ── BACK TO TOP ── */}
       {showBackToTop && (
-        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="no-print fixed bottom-6 right-6 z-50 w-10 h-10 rounded-full bg-[#002D72] dark:bg-[#0078AA] text-white shadow-lg flex items-center justify-center hover:bg-[#001D4F] dark:hover:bg-[#005F80] transition-colors hover:scale-110 active:scale-95" aria-label="Back to top">
-          <ArrowUp className="h-4 w-4" />
+        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="no-print fixed bottom-6 right-6 z-50 w-11 h-11 rounded-full bg-[#002D72] dark:bg-[#0078AA] text-white shadow-lg flex items-center justify-center hover:bg-[#001D4F] dark:hover:bg-[#005F80] transition-all hover:scale-110 active:scale-95 back-to-top-btn" aria-label="Back to top">
+          <svg className="progress-ring" width="48" height="48" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2" />
+            <circle className="progress-ring-circle" cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2" strokeDasharray={`${2 * Math.PI * 22}`} strokeDashoffset={`${2 * Math.PI * 22 * (1 - progress / 100)}`} strokeLinecap="round" />
+          </svg>
+          <ArrowUp className="h-4 w-4 relative z-10" />
         </button>
       )}
 

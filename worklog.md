@@ -249,3 +249,67 @@ Stage Summary:
 - 6 new features, 15+ styling enhancements
 - Zero lint errors, zero browser console errors
 - All features verified via agent-browser on desktop and mobile viewports
+
+---
+Task ID: 8
+Agent: webDevReview (Round 4)
+Task: Visual QA, styling refinements, and new feature additions
+
+Work Log:
+- QA via agent-browser: desktop (1920x1080) + mobile (iPhone 14) viewports
+- QA via VLM (z-ai vision): analyzed screenshots for visual bugs, styling issues, and feature verification
+- Zero console errors, zero runtime errors, zero lint errors
+- VLM confirmed: diamond dividers ✅, competitor cards with icons ✅, source numbered badges ✅, data tables ✅, sidebar At a Glance with icons ✅
+
+Styling Enhancements:
+- **Text selection**: Custom brand-colored selection (accent blue bg, navy text) with dark mode variant
+- **KPI cards**: Added `.kpi-shine` element — a diagonal light sweep animation on hover (left→right white gradient)
+- **KPI cards**: Subtitle line-height improved from `leading-snug` to `leading-relaxed` for better readability
+- **Tables**: First column gets a 3px accent left border on row hover (transparent→#0078AA, dark: #0099CC)
+- **Tables**: Figure container border-radius increased from 10px to 12px
+- **Figure captions**: Improved — centered with max-width 600px, darker text color (#4B5563), line-height 1.7
+- **Section headings**: Dark mode support — heading color changes to #4DA3D4, border to #1F2937, ::after to #0099CC
+- **Section heading hover**: Accent underline extends from 60px to 120px (was 100px)
+- **Sidebar At a Glance**: Redesigned from plain bg-gray-50 boxes to `.glance-card` with gradient background, border, icons (PoundSterling, Trophy, Handshake, Gem), hover lift effect (+1px translateY + shadow)
+- **Section dividers**: Replaced text labels ("Financial Performance", "Key Issues" etc.) with centered diamond ornaments (`.section-divider-diamond` — 8px rotated 45° square), slower shimmer (4s was 3s), reduced opacity (0.08 was 0.1)
+- **Sources section**: Replaced plain `<ol>` list with styled `.source-item` + `.source-num` — blue numbered badges (20×20px rounded squares) with hover background highlight
+- **Cover section**: Added `.cover-dot-pattern` — subtle radial gradient dot grid overlay (24px spacing, 1px dots at 6% opacity)
+- **Mobile dot nav**: Touch targets increased from w-2.5 h-2.5 (10px) to w-3 h-3 (12px)
+- **Competitor card CSS**: New `.competitor-card` class with left gradient accent bar (4px, navy→accent), hover lift + shadow, dark mode support
+- **Copy button CSS**: New `.copy-btn` class with 3 states (default, hover, copied), dark mode variants
+- **Nav pulse CSS**: New `navPulse` keyframe — accent-colored ripple effect on sidebar nav click
+- **Back to top CSS**: New `.back-to-top-btn` with SVG progress ring overlay, larger size (w-11 h-11 was w-10 h-10)
+- **Print styles**: Added `.kpi-shine { display: none }` and `.report-table tbody td:first-child { border-left: none }` for clean print output
+
+Features Added:
+1. **Competitor Comparison Cards**: Replaced competitor data table (Issue 3.4) with 3 styled cards:
+   - Each card has left gradient accent bar, icon (Hospital/Dumbbell/Activity), arena title, competitor names, benchmark in gray chip
+   - Responsive: stacks on mobile, 3-column grid on desktop
+
+2. **Copy Table as CSV**: New `CopyTableButton` component added to both data tables:
+   - Generates CSV from current sorted data (respects sort order)
+   - Copies to clipboard with confirmation state (green "Copied" feedback for 2s)
+   - Custom styled button (`.copy-btn`) with Copy/Check icons
+   - Placed inline with table caption for easy access
+
+3. **Navigation Pulse Animation**: When clicking a sidebar nav item, a brief accent-colored ripple animation plays (`.nav-pulse` class, 0.5s). Uses `navPulseId` state with 600ms timeout.
+
+4. **Back-to-Top with Progress Ring**: Floating button now includes an SVG circular progress indicator:
+   - 48×48 SVG with two circles: background track (white 20%) and progress arc (white 70%)
+   - `stroke-dashoffset` calculated from scroll progress percentage
+   - Smooth transition on progress changes
+
+5. **Cover Dot Pattern**: Subtle dot grid overlay on the cover/hero section using CSS radial-gradient, adding texture and depth without distracting from content.
+
+New Icons Imported:
+- `Copy` — for CSV copy button
+- `Trophy` — for EBITDA At a Glance card
+- `PoundSterling` — for Income At a Glance card
+- `Handshake` — for Social Value At a Glance card
+- `Gem` — for EBITDA Δ At a Glance card
+
+Stage Summary:
+- 5 new features, 16+ styling enhancements
+- Zero lint errors, zero browser console errors
+- All features verified via agent-browser + VLM visual QA on desktop and mobile viewports
+- Dark mode fully supported for all new components

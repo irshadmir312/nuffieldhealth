@@ -100,6 +100,19 @@ body {
 }
 
 /* ══════════════════════════════════════════
+   TEXT SELECTION
+   ══════════════════════════════════════════ */
+::selection {
+  background-color: rgba(0,120,170,0.2);
+  color: #002D72;
+}
+
+.dark ::selection {
+  background-color: rgba(0,120,170,0.35);
+  color: #E2E8F0;
+}
+
+/* ══════════════════════════════════════════
    PROFESSIONAL REPORT TABLE STYLING
    ══════════════════════════════════════════ */
 .report-table {
@@ -186,6 +199,10 @@ body {
   background-color: rgba(255,255,255,0.02);
 }
 
+.report-table tbody tr:first-child td:first-child {
+  border-top-left-radius: 0;
+}
+
 .report-table tbody tr:hover {
   background-color: #E9F1F7 !important;
 }
@@ -204,6 +221,20 @@ body {
 
 .report-table tbody tr:last-child td {
   border-bottom: none;
+}
+
+/* First column accent */
+.report-table tbody td:first-child {
+  border-left: 3px solid transparent;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.report-table tbody tr:hover td:first-child {
+  border-left-color: #0078AA;
+}
+
+.dark .report-table tbody tr:hover td:first-child {
+  border-left-color: #0099CC;
 }
 
 /* ══════════════════════════════════════════
@@ -317,6 +348,22 @@ body {
   opacity: 1;
 }
 
+/* KPI card shine sweep on hover */
+.kpi-card .kpi-shine {
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.08) 45%, rgba(255,255,255,0.15) 50%, rgba(255,255,255,0.08) 55%, transparent 100%);
+  pointer-events: none;
+  transition: left 0.6s ease;
+}
+
+.kpi-card:hover .kpi-shine {
+  left: 100%;
+}
+
 .dark .kpi-card {
   background: linear-gradient(135deg, #001D4F 0%, #003A8C 100%);
   box-shadow: 0 4px 14px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
@@ -363,7 +410,16 @@ body {
 }
 
 .section-heading:hover::after {
-  width: 100px;
+  width: 120px;
+}
+
+.dark .section-heading {
+  color: #4DA3D4;
+  border-bottom-color: #1F2937;
+}
+
+.dark .section-heading::after {
+  background: #0099CC;
 }
 
 .subsection-heading {
@@ -424,10 +480,11 @@ body {
 .figure-container {
   background-color: #F8FAFC;
   border: 1px solid #E2E8F0;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 20px;
   margin: 24px 0;
   transition: all 0.3s ease;
+  position: relative;
 }
 
 .dark .figure-container {
@@ -451,9 +508,12 @@ body {
 
 .figure-caption {
   @apply text-xs mt-3 text-center;
-  color: #6E7682;
+  color: #4B5563;
   font-family: system-ui, -apple-system, sans-serif;
-  line-height: 1.6;
+  line-height: 1.7;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .dark .figure-caption {
@@ -476,6 +536,8 @@ body {
   .callout-box::before { display: none; }
   .caveat-box::before { display: none; }
   .section-heading::after { width: 60px !important; }
+  .kpi-card .kpi-shine { display: none; }
+  .report-table tbody td:first-child { border-left: none !important; }
 }
 
 /* ══════════════════════════════════════════
@@ -689,9 +751,23 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(0,45,114,0.1), transparent);
-  animation: shimmer 3s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgba(0,45,114,0.08), transparent);
+  animation: shimmer 4s ease-in-out infinite;
   background-size: 200% 100%;
+}
+
+/* Centered diamond ornament */
+.section-divider-diamond {
+  width: 8px;
+  height: 8px;
+  background: #002D72;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+
+.dark .section-divider-diamond {
+  background: #4DA3D4;
 }
 
 /* ══════════════════════════════════════════
@@ -788,4 +864,203 @@ body {
 
 .dark .trigger-box:hover {
   border-left-color: #E8A830;
+}
+
+/* ══════════════════════════════════════════
+   COVER DOT PATTERN
+   ══════════════════════════════════════════ */
+.cover-dot-pattern {
+  background-image: radial-gradient(circle, rgba(0,45,114,0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.dark .cover-dot-pattern {
+  background-image: radial-gradient(circle, rgba(77,163,212,0.06) 1px, transparent 1px);
+}
+
+/* ══════════════════════════════════════════
+   SIDEBAR AT A GLANCE CARDS
+   ══════════════════════════════════════════ */
+.glance-card {
+  background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
+  border: 1px solid #E2E8F0;
+  transition: all 0.2s ease;
+}
+
+.glance-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 2px 8px rgba(0,45,114,0.06);
+  transform: translateY(-1px);
+}
+
+.dark .glance-card {
+  background: linear-gradient(135deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.02) 100%);
+  border-color: #1F2937;
+}
+
+.dark .glance-card:hover {
+  border-color: #374151;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+/* ══════════════════════════════════════════
+   SOURCE ITEM
+   ══════════════════════════════════════════ */
+.source-item {
+  padding: 6px 8px;
+  border-radius: 6px;
+  transition: background-color 0.15s;
+  break-inside: avoid;
+}
+
+.source-item:hover {
+  background-color: #F1F5F9;
+}
+
+.dark .source-item:hover {
+  background-color: rgba(255,255,255,0.04);
+}
+
+.source-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #0078AA;
+  background: #E9F1F7;
+  border-radius: 4px;
+  flex-shrink: 0;
+  margin-right: 8px;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.dark .source-num {
+  color: #4DA3D4;
+  background: rgba(0,120,170,0.15);
+}
+
+/* ══════════════════════════════════════════
+   COMPETITOR CARD
+   ══════════════════════════════════════════ */
+.competitor-card {
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 16px;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.competitor-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(180deg, #002D72, #0078AA);
+  border-radius: 4px 0 0 4px;
+}
+
+.competitor-card:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 4px 12px rgba(0,45,114,0.06);
+  transform: translateY(-1px);
+}
+
+.dark .competitor-card {
+  border-color: #1F2937;
+  background: rgba(255,255,255,0.02);
+}
+
+.dark .competitor-card::before {
+  background: linear-gradient(180deg, #4DA3D4, #0099CC);
+}
+
+.dark .competitor-card:hover {
+  border-color: #374151;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+/* ══════════════════════════════════════════
+   COPY BUTTON
+   ══════════════════════════════════════════ */
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #6E7682;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #E2E8F0;
+  background: white;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.copy-btn:hover {
+  color: #002D72;
+  border-color: #0078AA;
+  background: #F8FAFC;
+}
+
+.copy-btn.copied {
+  color: #008250;
+  border-color: #008250;
+  background: #F0FDF4;
+}
+
+.dark .copy-btn {
+  color: #9CA3AF;
+  border-color: #374151;
+  background: #1F2937;
+}
+
+.dark .copy-btn:hover {
+  color: #4DA3D4;
+  border-color: #0078AA;
+  background: #1F2937;
+}
+
+.dark .copy-btn.copied {
+  color: #34D399;
+  border-color: #34D399;
+  background: rgba(52,211,153,0.1);
+}
+
+/* ══════════════════════════════════════════
+   NAV SECTION PULSE ON CLICK
+   ══════════════════════════════════════════ */
+@keyframes navPulse {
+  0% { box-shadow: 0 0 0 0 rgba(0,120,170,0.3); }
+  70% { box-shadow: 0 0 0 6px rgba(0,120,170,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,120,170,0); }
+}
+
+.nav-pulse {
+  animation: navPulse 0.5s ease-out;
+}
+
+/* ══════════════════════════════════════════
+   BACK TO TOP WITH PROGRESS
+   ══════════════════════════════════════════ */
+.back-to-top-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.back-to-top-btn svg.progress-ring {
+  position: absolute;
+  inset: -2px;
+  transform: rotate(-90deg);
+}
+
+.back-to-top-btn .progress-ring-circle {
+ transition: stroke-dashoffset 0.15s ease-out;
 }
