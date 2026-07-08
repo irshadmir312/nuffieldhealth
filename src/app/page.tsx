@@ -11,6 +11,7 @@ import {
   ArrowRight, Eye, Type, Minus, Plus, RotateCcw, ChevronsUpDown,
   Search, ArrowDownUp, ArrowLeft, ChevronUp, ChevronDown,
   Copy, Trophy, PoundSterling, Handshake, Gem, Zap, Layout,
+  ChevronLeft, Info, BookOpen, Quote,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -193,28 +194,85 @@ function AnimatedSection({ children, id, className = "" }: { children: React.Rea
   return <div id={id} ref={ref} className={`scroll-mt-20 transition-all duration-700 ease-out ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"} ${className}`}>{children}</div>;
 }
 
-/* ─────────── CHART MODAL ─────────── */
+/* ─────────── CHARTS REGISTRY ─────────── */
+const CHARTS = [
+  { src: "/charts/cover_revenue_socialvalue_dual.png", alt: "Income vs. Social Value, 2016–2025" },
+  { src: "/charts/revenue_trend_2016_2026.png", alt: "Revenue Trend 2016-2025" },
+  { src: "/charts/deficit_vs_ebitda.png", alt: "Deficit vs EBITDA" },
+  { src: "/charts/divisional_revenue_split.png", alt: "Divisional Revenue Split" },
+  { src: "/charts/gym_complaints_breakdown.png", alt: "Gym Complaint Breakdown" },
+  { src: "/charts/nhs_waitinglist_trajectory.png", alt: "NHS Waiting List Trajectory" },
+];
+
+/* ─────────── CHART MODAL (with prev/next) ─────────── */
 function ChartModal({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+  const [currentIdx, setCurrentIdx] = useState(CHARTS.findIndex((c) => c.src === src));
+  const chart = CHARTS[currentIdx] || CHARTS[0];
+  const goPrev = useCallback(() => setCurrentIdx((i) => Math.max(0, i - 1)), []);
+  const goNext = useCallback(() => setCurrentIdx((i) => Math.min(CHARTS.length - 1, i + 1)), []);
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") goPrev();
+      if (e.key === "ArrowRight") goNext();
+    };
     window.addEventListener("keydown", h); document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", h); document.body.style.overflow = ""; };
-  }, [onClose]);
+  }, [onClose, goPrev, goNext]);
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-8 animate-fade-in" onClick={onClose}>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
       <div className="relative bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-auto animate-scale-in" onClick={(e) => e.stopPropagation()}>
         <div className="sticky top-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm border-b border-gray-200 dark:border-gray-800 px-5 py-3 flex items-center justify-between rounded-t-xl z-10">
-          <p className="text-sm font-semibold text-[#002D72] dark:text-[#4DA3D4]">{alt}</p>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" aria-label="Close"><X className="h-5 w-5 text-gray-500" /></button>
+          <div className="flex items-center gap-2 min-w-0">
+            <button onClick={goPrev} disabled={currentIdx === 0} className="p-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-20" aria-label="Previous chart"><ChevronLeft className="h-4 w-4 text-gray-500" /></button>
+            <p className="text-sm font-semibold text-[#002D72] dark:text-[#4DA3D4] truncate">{chart.alt}</p>
+            <button onClick={goNext} disabled={currentIdx === CHARTS.length - 1} className="p-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors disabled:opacity-20" aria-label="Next chart"><ChevronRight className="h-4 w-4 text-gray-500" /></button>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] text-[#6E7682] dark:text-gray-500 hidden sm:inline">{currentIdx + 1}/{CHARTS.length}</span>
+            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" aria-label="Close"><X className="h-5 w-5 text-gray-500" /></button>
+          </div>
         </div>
-        <div className="p-4"><img src={src} alt={alt} className="w-full h-auto" /></div>
-        <div className="px-5 pb-4 flex justify-end gap-2">
-          <a href={src} download className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0078AA] dark:text-[#0099CC] hover:underline"><Download className="h-3.5 w-3.5" /> Download PNG</a>
+        <div className="p-4"><img key={chart.src} src={chart.src} alt={chart.alt} className="w-full h-auto" /></div>
+        <div className="px-5 pb-4 flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            {CHARTS.map((_, i) => (
+              <button key={i} onClick={() => setCurrentIdx(i)} className={`w-2 h-2 rounded-full transition-all ${i === currentIdx ? "bg-[#002D72] dark:bg-[#4DA3D4] w-5" : "bg-gray-300 dark:bg-gray-600 hover:bg-gray-400"}`} aria-label={`Go to chart ${i + 1}`} />
+            ))}
+          </div>
+          <a href={chart.src} download className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0078AA] dark:text-[#0099CC] hover:underline"><Download className="h-3.5 w-3.5" /> Download PNG</a>
         </div>
       </div>
     </div>
   );
+}
+
+/* ─────────── ANIMATED COUNTER ─────────── */
+function AnimatedCounter({ value, prefix = "", suffix = "", duration = 1200 }: { value: number; prefix?: string; suffix?: string; duration?: number }) {
+  const [display, setDisplay] = useState(0);
+  const [started, setStarted] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setStarted(true); obs.unobserve(el); } }, { threshold: 0.3 });
+    obs.observe(el); return () => obs.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!started) return;
+    let frame: number;
+    const start = performance.now();
+    const step = (now: number) => {
+      const elapsed = now - start;
+      const pct = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - pct, 3);
+      setDisplay(Math.round(eased * value));
+      if (pct < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [started, value, duration]);
+  return <span ref={ref}>{prefix}{display.toLocaleString()}{suffix}</span>;
 }
 
 /* ─────────── ZOOMABLE FIGURE ─────────── */
@@ -294,20 +352,36 @@ function SearchOverlay({ open, onClose, searchKey }: { open: boolean; onClose: (
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const [activeResult, setActiveResult] = useState(0);
 
   /* Reset when key changes (i.e. when opened fresh) */
   useEffect(() => {
     setTimeout(() => inputRef.current?.focus(), 80);
+    setQuery(""); setActiveResult(0);
   }, [searchKey]);
+
+  /* Reset active result when query changes */
+  useEffect(() => { setActiveResult(0); }, [query]);
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") { e.preventDefault(); if (open) onClose(); }
       if (e.key === "Escape" && open) onClose();
+      if (!open) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); setActiveResult((p) => Math.min(results.length - 1, p + 1)); }
+      if (e.key === "ArrowUp") { e.preventDefault(); setActiveResult((p) => Math.max(0, p - 1)); }
+      if (e.key === "Enter" && results[activeResult]) { document.getElementById(results[activeResult].id)?.scrollIntoView({ behavior: "smooth" }); onClose(); }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [open, onClose]);
+  }, [open, onClose, results, activeResult]);
+
+  /* Scroll active result into view */
+  useEffect(() => {
+    if (!resultsRef.current) return;
+    const items = resultsRef.current.querySelectorAll(".search-result-item");
+    items[activeResult]?.scrollIntoView({ block: "nearest" });
+  }, [activeResult]);
 
   const results = useMemo(() => {
     if (!query.trim() || query.length < 2) return [];
@@ -354,12 +428,12 @@ function SearchOverlay({ open, onClose, searchKey }: { open: boolean; onClose: (
               <p>No results found for &ldquo;{query}&rdquo;</p>
             </div>
           )}
-          {results.map((r) => {
+          {results.map((r, idx) => {
             const Ic = r.icon;
             return (
               <button key={r.id} onClick={() => { document.getElementById(r.id)?.scrollIntoView({ behavior: "smooth" }); onClose(); }}
-                className="search-result-item w-full text-left px-4 py-3 flex items-start gap-3 border-b border-gray-100 dark:border-gray-800/50 last:border-b-0">
-                <Ic className="h-4 w-4 text-[#0078AA] dark:text-[#0099CC] mt-0.5 flex-shrink-0" />
+                className={`search-result-item w-full text-left px-4 py-3 flex items-start gap-3 border-b border-gray-100 dark:border-gray-800/50 last:border-b-0 transition-colors ${idx === activeResult ? "bg-[#E9F1F7] dark:bg-gray-800" : ""}`}>
+                <Ic className={`h-4 w-4 mt-0.5 flex-shrink-0 ${idx === activeResult ? "text-[#002D72] dark:text-[#4DA3D4]" : "text-[#0078AA] dark:text-[#0099CC]"}`} />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[#002D72] dark:text-[#4DA3D4]">{r.title}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 line-clamp-2 leading-relaxed">{r.snippet}</p>
@@ -415,6 +489,7 @@ export default function ReportPage() {
   const [navPulseId, setNavPulseId] = useState<string | null>(null);
   const [readingMode, setReadingMode] = useState<"comfortable" | "compact">("comfortable");
   const [completedSections, setCompletedSections] = useState<Set<string>>(new Set());
+  const [highlightedRows, setHighlightedRows] = useState<Set<string>>(new Set());
   const mainRef = useRef<HTMLDivElement>(null);
 
   /* Sortable financial table */
@@ -463,6 +538,7 @@ export default function ReportPage() {
   const handlePrint = useCallback(() => { window.print(); }, []);
   const toggleBookmark = useCallback((id: string) => { setBookmarkedSections((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }); }, []);
   const handleShare = useCallback(() => { navigator.clipboard.writeText(window.location.href).then(() => setShareToast(true)).catch(() => {}); }, []);
+  const toggleRowHighlight = useCallback((key: string) => { setHighlightedRows((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; }); }, []);
 
   /* Navigate sections with keyboard */
   const goToPrevSection = useCallback(() => {
@@ -661,7 +737,7 @@ export default function ReportPage() {
                 </div>
 
                 <div className="text-center mb-8">
-                  <h1 className="text-4xl sm:text-5xl font-extrabold text-[#002D72] dark:text-[#4DA3D4] leading-tight tracking-tight">Nuffield Health</h1>
+                  <h1 className="cover-title text-4xl sm:text-5xl font-extrabold leading-tight tracking-tight">Nuffield Health</h1>
                   <p className="mt-3 text-lg sm:text-xl text-[#0078AA] dark:text-[#0099CC] font-semibold leading-relaxed max-w-2xl mx-auto">A Decade of Performance, Present Challenges<br className="hidden sm:block" /> and the Road to 2030</p>
                 </div>
 
@@ -708,7 +784,7 @@ export default function ReportPage() {
 
               {/* KPI Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
-                {[{ v: "£1.48bn", l: "Group Income (2025)", icon: TrendingUp, variant: "kpi-positive" }, { v: "~£123m", l: "Adjusted EBITDA (Record)", icon: BarChart3, variant: "" }, { v: "£166m", l: "Social Value Created", icon: HeartPulse, variant: "kpi-positive" }, { v: "(£58.8m)", l: "Post-Tax Deficit", icon: TrendingDown, variant: "kpi-negative" }, { v: "+33.5%", l: "EBITDA Growth YoY", icon: Activity, variant: "kpi-positive" }, { v: "18,566", l: "Avg. Employees", icon: Users, variant: "" }].map((kpi) => (
+                {[{ v: <AnimatedCounter value={1480} prefix="£" suffix="m" />, raw: "£1.48bn", l: "Group Income (2025)", icon: TrendingUp, variant: "kpi-positive" }, { v: <AnimatedCounter value={123} prefix="~£" suffix="m" />, raw: "~£123m", l: "Adjusted EBITDA (Record)", icon: BarChart3, variant: "" }, { v: <AnimatedCounter value={166} prefix="£" suffix="m" />, raw: "£166m", l: "Social Value Created", icon: HeartPulse, variant: "kpi-positive" }, { v: <span>(£58.8m)</span>, raw: "(£58.8m)", l: "Post-Tax Deficit", icon: TrendingDown, variant: "kpi-negative" }, { v: <span>+33.5%</span>, raw: "+33.5%", l: "EBITDA Growth YoY", icon: Activity, variant: "kpi-positive" }, { v: <AnimatedCounter value={18566} />, raw: "18,566", l: "Avg. Employees", icon: Users, variant: "" }].map((kpi) => (
                   <div key={kpi.l} className={`kpi-card group hover:scale-[1.02] transition-transform duration-200 ${kpi.variant}`}>
                     <div className="kpi-shine" />
                     <kpi.icon className="h-4 w-4 mb-1.5 opacity-60 group-hover:opacity-100 transition-opacity" />
@@ -784,7 +860,7 @@ export default function ReportPage() {
             {/* ══════ CORPORATE CONTEXT ══════ */}
             <AnimatedSection id="corporate-context" className="mb-14">
               <div className="section-alt-bg">
-              <h2 className="section-heading">1. Corporate Context</h2>
+              <h2 className="section-heading"><span className="section-num-badge">1</span> Corporate Context</h2>
               <h3 className="subsection-heading">1.1 Leadership and Recent Structural Moves</h3>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">Nuffield Health is the UK&apos;s largest healthcare charity, operating 35 private hospitals and ~110 fitness &amp; wellbeing centres. Founded in 1957 by Lord Nuffield, it became a charitable company limited by guarantee. The charity has undergone significant structural and leadership changes over the past decade:</p>
 
@@ -846,8 +922,10 @@ export default function ReportPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {finSort.sorted.map((row) => (
-                      <tr key={row.year} className={`${row.highlight ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""}`}>
+                    {finSort.sorted.map((row) => {
+                      const hl = highlightedRows.has(`fin-${row.year}`);
+                      return (
+                      <tr key={row.year} onClick={() => toggleRowHighlight(`fin-${row.year}`)} className={`cursor-pointer transition-colors duration-200 ${row.highlight ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""} ${hl ? "row-highlighted" : "hover:bg-[#E9F1F7]/60 dark:hover:bg-gray-800/60"}`}>
                         <td className="font-semibold text-[#002D72] dark:text-[#4DA3D4]">{row.year}</td>
                         <td className="num font-medium">
                           <span>£{row.income}m</span>
@@ -861,7 +939,8 @@ export default function ReportPage() {
                         <td className="text-xs text-gray-600 dark:text-gray-400">{row.notes}</td>
                         <td className="hidden sm:table-cell" />
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -888,8 +967,10 @@ export default function ReportPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {divSort.sorted.map((row) => (
-                      <tr key={row.year} className={`${row.highlight ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""} hover:bg-[#E9F1F7]/60 dark:hover:bg-gray-800/60 transition-colors`}>
+                    {divSort.sorted.map((row) => {
+                      const hl = highlightedRows.has(`div-${row.year}`);
+                      return (
+                      <tr key={row.year} onClick={() => toggleRowHighlight(`div-${row.year}`)} className={`cursor-pointer transition-colors duration-200 ${row.highlight ? "bg-[#F2F4F7] dark:bg-gray-800/40" : ""} ${hl ? "row-highlighted" : "hover:bg-[#E9F1F7]/60 dark:hover:bg-gray-800/60"}`}>
                         <td className="font-semibold text-[#002D72] dark:text-[#4DA3D4]">{row.year}</td>
                         <td className="num font-medium">{row.hospitals.startsWith("+") ? row.hospitals : `£${row.hospitals}m`}</td>
                         <td className="num">{row.fitness === "n/d" ? "n/d" : `£${row.fitness}m`}</td>
@@ -897,7 +978,8 @@ export default function ReportPage() {
                         <td className={`num text-sm ${row.yoyFit === "—" ? "text-yoy-neutral" : row.yoyFit.startsWith("+") ? "text-yoy-positive" : ""}`}>{row.yoyFit}</td>
                         <td className="text-xs text-gray-600 dark:text-gray-400">{row.comment}</td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -944,7 +1026,7 @@ export default function ReportPage() {
 
             {/* ══════ MARKET OUTLOOK ══════ */}
             <AnimatedSection id="market-outlook" className="mb-14">
-              <h2 className="section-heading">4. Market Outlook to 2030</h2>
+              <h2 className="section-heading"><span className="section-num-badge">4</span> Market Outlook to 2030</h2>
               <h3 className="subsection-heading">4.1 UK Private Acute Healthcare: Growth Cooling, Mix Shifting</h3>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">LaingBuisson&apos;s 10th-edition <em>Private Acute Healthcare UK Market Report</em> values the total UK market at <span className="key-figure">£13.79bn</span> in 2024, with growth having &ldquo;fallen back to 6.9% in 2024 (4.2% in real terms)&rdquo; after three years of 9.8–13.7% growth. Independent acute hospitals were £7.2bn, clinics £5.73bn, and NHS Private Patient Units £852m (+13.4% real).</p>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">Critically, <strong>self-pay has plateaued</strong> (growth &lt; 0.1% in 2024) as consumers cut discretionary spend — wider economic uncertainty, not improved NHS access, is the cause. PMI covered 6.5m people in 2024 with £4bn of claims (+13%). One external forecast models the UK private healthcare market growing at <strong>~3.4% CAGR to 2033</strong>; treat as a projection.</p>
@@ -970,7 +1052,7 @@ export default function ReportPage() {
 
             {/* ══════ RECOMMENDATIONS ══════ */}
             <AnimatedSection id="recommendations" className="mb-14">
-              <h2 className="section-heading">5. Recommendations (as of July 2026)</h2>
+              <h2 className="section-heading"><span className="section-num-badge">5</span> Recommendations (as of July 2026)</h2>
 
               <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">A</span> Commercial / Trading (Hospitals)</h3>
               <div className="space-y-2.5 mb-3 ml-2">
@@ -1007,7 +1089,7 @@ export default function ReportPage() {
 
             {/* ══════ CAVEATS ══════ */}
             <AnimatedSection id="caveats" className="mb-14">
-              <h2 className="section-heading">6. Caveats &amp; Data Notes</h2>
+              <h2 className="section-heading"><span className="section-num-badge">6</span> Caveats &amp; Data Notes</h2>
               <div className="caveat-box dark:bg-[#C49628]/5 dark:border-[#C49628]/40 dark:border-l-[#C49628]">
                 <div className="space-y-2.5">
                   {[
@@ -1027,7 +1109,7 @@ export default function ReportPage() {
 
             {/* ══════ SOURCES ══════ */}
             <AnimatedSection id="sources" className="mb-14">
-              <h2 className="section-heading">Sources</h2>
+              <h2 className="section-heading"><span className="section-num-badge">7</span> Sources</h2>
               <div className="columns-1 sm:columns-2 gap-6">
                 <div className="space-y-1.5">
                   {SOURCES.map((s, i) => (
