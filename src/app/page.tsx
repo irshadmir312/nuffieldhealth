@@ -8,7 +8,7 @@ import {
   Dumbbell, Stethoscope, Briefcase, Moon, Sun, Maximize2,
   Download, Bookmark, BookmarkCheck, ExternalLink, Share2,
   Link2, Check, ChevronRight, Clock, CalendarDays, Scale,
-  ArrowRight, Eye,
+  ArrowRight, Eye, Type, Minus, Plus, RotateCcw, ChevronsUpDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -205,13 +205,14 @@ function ZoomableFigure({ src, alt, caption }: { src: string; alt: string; capti
 }
 
 /* ─────────── COLLAPSIBLE SECTION ─────────── */
-function CollapsibleSection({ title, num, severity, children, defaultOpen = false }: { title: string; num: string; severity: string; children: React.ReactNode; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
+function CollapsibleSection({ title, num, severity, children, defaultOpen = false, forceOpen }: { title: string; num: string; severity: string; children: React.ReactNode; defaultOpen?: boolean; forceOpen?: boolean }) {
+  const [localOpen, setLocalOpen] = useState(defaultOpen);
+  const open = forceOpen !== undefined ? forceOpen : localOpen;
   const sevColor = severity === "high" ? "bg-[#BE3C3C] text-white" : severity === "medium" ? "bg-[#C49628] text-white" : "bg-[#6E7682] text-white";
   const sevLabel = severity === "high" ? "High" : severity === "medium" ? "Medium" : "Low";
   return (
     <div className="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden mb-4 transition-colors">
-      <button onClick={() => setOpen(!open)} className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors text-left">
+      <button onClick={() => setLocalOpen(!localOpen)} className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors text-left">
         <ChevronRight className={`h-4 w-4 text-[#6E7682] dark:text-gray-500 transition-transform duration-200 flex-shrink-0 ${open ? "rotate-90" : ""}`} />
         <span className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4] flex-shrink-0">{num}</span>
         <span className="text-sm font-semibold text-gray-800 dark:text-gray-200 flex-1">{title}</span>
@@ -256,9 +257,12 @@ export default function ReportPage() {
   const [bookmarkedSections, setBookmarkedSections] = useState<Set<string>>(new Set());
   const [shareToast, setShareToast] = useState(false);
   const [estimatedReadTime] = useState(18);
+  const [fontSize, setFontSize] = useState(100);
+  const [issuesExpanded, setIssuesExpanded] = useState(true);
   const mainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { document.documentElement.classList.toggle("dark", darkMode); }, [darkMode]);
+  useEffect(() => { document.documentElement.style.fontSize = `${fontSize}%`; }, [fontSize]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -279,6 +283,21 @@ export default function ReportPage() {
   const handlePrint = useCallback(() => { window.print(); }, []);
   const toggleBookmark = useCallback((id: string) => { setBookmarkedSections((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; }); }, []);
   const handleShare = useCallback(() => { navigator.clipboard.writeText(window.location.href).then(() => setShareToast(true)).catch(() => {}); }, []);
+
+  /* Font size controls */
+  const FONT_SIZES = [85, 90, 95, 100, 110, 120];
+
+  /* Issues expand/collapse all */
+  useEffect(() => {
+    const ev = () => setIssuesExpanded(true);
+    window.addEventListener("expand-issues", ev);
+    return () => window.removeEventListener("expand-issues", ev);
+  }, []);
+  useEffect(() => {
+    const ev = () => setIssuesExpanded(false);
+    window.addEventListener("collapse-issues", ev);
+    return () => window.removeEventListener("collapse-issues", ev);
+  }, []);
 
   const activeIdx = NAV_ITEMS.findIndex((n) => n.id === activeSection);
 
@@ -301,8 +320,16 @@ export default function ReportPage() {
             </div>
           </div>
           <div className="flex items-center gap-1 sm:gap-1.5">
-            <Badge variant="outline" className="hidden md:inline-flex text-[10px] font-medium text-[#6E7682] dark:text-gray-400 border-[#6E7682]/30 dark:border-gray-700">Data to July 2026</Badge>
+            <Badge variant="outline" className="hidden lg:inline-flex text-[10px] font-medium text-[#6E7682] dark:text-gray-400 border-[#6E7682]/30 dark:border-gray-700">Data to July 2026</Badge>
             <TooltipProvider>
+              {/* Font size controls */}
+              <Tooltip><TooltipTrigger asChild>
+                <div className="hidden lg:flex items-center bg-gray-100 dark:bg-gray-800 rounded-full px-1 py-0.5 gap-0.5">
+                  <button onClick={() => setFontSize((p) => Math.max(85, p - 5))} className={`p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors ${fontSize <= 85 ? "opacity-30 cursor-not-allowed" : "text-[#6E7682] dark:text-gray-400"}`} disabled={fontSize <= 85} aria-label="Decrease font size"><Minus className="h-3 w-3" /></button>
+                  <button onClick={() => setFontSize(100)} className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold transition-colors min-w-[28px] text-center ${fontSize === 100 ? "text-[#002D72] dark:text-[#4DA3D4]" : "text-[#6E7682] dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700"}`} aria-label="Reset font size">A</button>
+                  <button onClick={() => setFontSize((p) => Math.min(120, p + 5))} className={`p-1 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors ${fontSize >= 120 ? "opacity-30 cursor-not-allowed" : "text-[#6E7682] dark:text-gray-400"}`} disabled={fontSize >= 120} aria-label="Increase font size"><Plus className="h-3 w-3" /></button>
+                </div>
+              </TooltipTrigger><TooltipContent><p>Text size: {fontSize}%</p></TooltipContent></Tooltip>
               <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={handleShare} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800"><Share2 className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Share report</p></TooltipContent></Tooltip>
               <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={() => setDarkMode(!darkMode)} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800">{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button></TooltipTrigger><TooltipContent><p>{darkMode ? "Light mode" : "Dark mode"}</p></TooltipContent></Tooltip>
               <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon" onClick={handlePrint} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800"><Printer className="h-4 w-4" /></Button></TooltipTrigger><TooltipContent><p>Print report</p></TooltipContent></Tooltip>
@@ -393,10 +420,14 @@ export default function ReportPage() {
           <div className="max-w-[920px] mx-auto px-4 sm:px-8 py-8">
 
             {/* ══════ COVER ══════ */}
-            <section className="mb-16 relative">
-              {/* Decorative background shapes */}
-              <div className="absolute -top-4 -right-4 w-32 h-32 rounded-full bg-[#002D72]/5 dark:bg-[#4DA3D4]/5 blur-2xl" />
-              <div className="absolute -bottom-8 -left-8 w-48 h-48 rounded-full bg-[#0078AA]/5 dark:bg-[#0099CC]/5 blur-3xl" />
+            <section className="mb-16 relative overflow-hidden">
+              {/* Animated gradient mesh background */}
+              <div className="absolute inset-0 -z-10">
+                <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-br from-[#002D72]/[0.03] via-transparent to-[#0078AA]/[0.04] dark:from-[#4DA3D4]/[0.05] dark:via-transparent dark:to-[#0099CC]/[0.06]" />
+                <div className="absolute top-[10%] right-[5%] w-64 h-64 rounded-full bg-[#002D72]/[0.06] dark:bg-[#4DA3D4]/[0.06] blur-3xl" style={{ animation: "float 12s ease-in-out infinite" }} />
+                <div className="absolute bottom-[15%] left-[3%] w-80 h-80 rounded-full bg-[#0078AA]/[0.05] dark:bg-[#0099CC]/[0.05] blur-3xl" style={{ animation: "floatReverse 15s ease-in-out infinite" }} />
+                <div className="absolute top-[40%] left-[60%] w-40 h-40 rounded-full bg-[#C49628]/[0.04] dark:bg-[#C49628]/[0.06] blur-2xl" style={{ animation: "float 10s ease-in-out infinite 3s" }} />
+              </div>
 
               <div className="relative">
                 {/* Top gradient bar */}
@@ -493,6 +524,13 @@ export default function ReportPage() {
               </div>
             </AnimatedSection>
 
+            {/* ── section divider ── */}
+            <div className="flex items-center gap-4 my-10 no-print">
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Corporate Context</span>
+              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+            </div>
+
             {/* ══════ CORPORATE CONTEXT ══════ */}
             <AnimatedSection id="corporate-context" className="mb-14">
               <h2 className="section-heading">1. Corporate Context</h2>
@@ -515,6 +553,12 @@ export default function ReportPage() {
                 ))}
               </div>
             </AnimatedSection>
+
+            <div className="flex items-center gap-4 my-10 no-print">
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Financial Performance</span>
+              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+            </div>
 
             {/* ══════ FINANCIAL PERFORMANCE ══════ */}
             <AnimatedSection id="financial-performance" className="mb-14">
@@ -577,16 +621,37 @@ export default function ReportPage() {
               <ZoomableFigure src="/charts/divisional_revenue_split.png" alt="Divisional Revenue Split" caption={<><strong>Figure 3.</strong> Absolute and percentage divisional revenue split, 2022–2024. Hospitals consistently account for ~71–72% of group income.</>} />
             </AnimatedSection>
 
+            <div className="flex items-center gap-4 my-10 no-print">
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Key Issues</span>
+              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+            </div>
+
             {/* ══════ KEY ISSUES (COLLAPSIBLE) ══════ */}
             <AnimatedSection id="real-issues" className="mb-14">
-              <h2 className="section-heading">3. The Real Issues — Evidence-Based</h2>
+              <div className="flex items-center justify-between mb-1">
+                <h2 className="section-heading mb-0 pb-2 flex-1">3. The Real Issues — Evidence-Based</h2>
+                <TooltipProvider>
+                  <Tooltip><TooltipTrigger asChild>
+                    <button onClick={() => setIssuesExpanded(!issuesExpanded)} className="no-print flex items-center gap-1.5 text-xs font-semibold text-[#0078AA] dark:text-[#0099CC] hover:underline px-2 py-1 -mr-1 rounded transition-colors">
+                      <ChevronsUpDown className="h-3.5 w-3.5" />{issuesExpanded ? "Collapse All" : "Expand All"}
+                    </button>
+                  </TooltipTrigger><TooltipContent><p>{issuesExpanded ? "Collapse all issues" : "Expand all issues"}</TooltipContent></Tooltip>
+                </TooltipProvider>
+              </div>
               <p className="text-sm text-[#6E7682] dark:text-gray-500 mb-4 flex items-center gap-1.5"><ArrowRight className="h-3.5 w-3.5" /> Click each issue to expand details. Severity badges indicate commercial impact.</p>
               {ISSUES.map((issue) => (
-                <CollapsibleSection key={issue.id} title={issue.title} num={issue.num} severity={issue.severity} defaultOpen={issue.severity === "high"}>
+                <CollapsibleSection key={issue.id} title={issue.title} num={issue.num} severity={issue.severity} defaultOpen={issue.severity === "high"} forceOpen={issuesExpanded}>
                   {issue.content}
                 </CollapsibleSection>
               ))}
             </AnimatedSection>
+
+            <div className="flex items-center gap-4 my-10 no-print">
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Market Outlook</span>
+              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+            </div>
 
             {/* ══════ MARKET OUTLOOK ══════ */}
             <AnimatedSection id="market-outlook" className="mb-14">
@@ -607,6 +672,12 @@ export default function ReportPage() {
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">Per Leisure DB&apos;s <em>State of the UK Fitness Industry Report 2025</em>: <strong>7,202 gyms</strong>, <strong>11.3m members</strong> (+5.4%), <strong>16.6% penetration</strong> and market value up over £500m to <strong>£6.5bn</strong> — all-time highs. ukactive&apos;s 2026 report cites penetration reaching 18% and 12.2m members.</p>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300">Growth is disproportionately <strong>value-led</strong> (PureGym, The Gym Group, JD Gyms own 94% of low-cost clubs), with &ldquo;omni-fitness&rdquo; and wellness/recovery cited as the emerging &ldquo;blue ocean&rdquo; — directly relevant to Nuffield&apos;s connected-health advantage.</p>
             </AnimatedSection>
+
+            <div className="flex items-center gap-4 my-10 no-print">
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Recommendations</span>
+              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+            </div>
 
             {/* ══════ RECOMMENDATIONS ══════ */}
             <AnimatedSection id="recommendations" className="mb-14">
@@ -639,6 +710,12 @@ export default function ReportPage() {
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300">Continue disciplined pruning (Merton Abbey, St Bartholomew&apos;s) where sites are sub-scale or strategically misaligned, redeploying capital into estate renewal and connected-health capacity.</p>
             </AnimatedSection>
 
+            <div className="flex items-center gap-4 my-10 no-print">
+              <div className="flex-1 h-px bg-gradient-to-r from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+              <span className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase">Caveats & Sources</span>
+              <div className="flex-1 h-px bg-gradient-to-l from-transparent via-[#002D72]/15 to-transparent dark:via-[#4DA3D4]/15" />
+            </div>
+
             {/* ══════ CAVEATS ══════ */}
             <AnimatedSection id="caveats" className="mb-14">
               <h2 className="section-heading">6. Caveats & Data Notes</h2>
@@ -656,6 +733,8 @@ export default function ReportPage() {
                 </div>
               </div>
             </AnimatedSection>
+
+            <div className="h-px bg-gradient-to-r from-[#002D72]/20 via-[#0078AA]/20 to-[#002D72]/20 dark:from-[#4DA3D4]/20 dark:via-[#0099CC]/20 dark:to-[#4DA3D4]/20" />
 
             {/* ══════ SOURCES ══════ */}
             <AnimatedSection id="sources" className="mb-14">
