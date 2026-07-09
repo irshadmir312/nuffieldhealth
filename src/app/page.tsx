@@ -84,6 +84,27 @@ const SOURCES = [
   "Wikipedia — Nuffield Health (corporate chronology, cross-checked).",
 ];
 
+/* ─────────── GLOSSARY TERMS ─────────── */
+const GLOSSARY_TERMS = [
+  { term: "EBITDA", def: "Earnings Before Interest, Taxes, Depreciation & Amortization. A measure of operating profitability that strips out non-cash and financing costs." },
+  { term: "PMI", def: "Private Medical Insurance. Insurance policy that covers the cost of private healthcare treatment, bypassing NHS queues." },
+  { term: "Social Value", def: "A quantified estimate of the broader social benefit a charity delivers, including volunteer hours, community programmes, and health outcomes." },
+  { term: "NHS RTT", def: "National Health Service Referral-to-Treatment. The standard 18-week target from GP referral to hospital treatment." },
+  { term: "LaingBuisson", def: "Leading UK healthcare market intelligence provider. Their Private Acute Healthcare UK Market Report is the industry benchmark." },
+  { term: "Onerous Lease", def: "A lease where the costs exceed the economic benefits. IFRS accounting requires immediate recognition of the liability." },
+  { term: "Non-cash adjustment", def: "An accounting entry that does not involve actual cash flow, e.g. fair-value revaluation of lease liabilities or depreciation." },
+  { term: "Connected Health", def: "Nuffield Health's integrated model connecting hospitals, fitness centres, clinics, and digital health tools into a single patient journey." },
+  { term: "CDC", def: "Community Diagnostic Centre. NHS-funded diagnostic hubs designed to reduce waiting lists by providing scans and tests outside hospitals." },
+  { term: "ICB", def: "Integrated Care Board. NHS organisations responsible for planning and commissioning healthcare services in their local area." },
+];
+
+/* ─────────── QUICK FACTS ─────────── */
+const QUICK_FACTS = [
+  "Nuffield Health is the UK's largest healthcare charity by income.",
+  "The UK private acute healthcare market is worth £13.8bn (LaingBuisson, 2024).",
+  "NHS waiting lists peaked at ~7.7m in September 2023 before falling to 7.22m by April 2026.",
+];
+
 /* ─────────── ISSUE DATA FOR COLLAPSIBLES ─────────── */
 const ISSUES = [
   {
@@ -297,7 +318,8 @@ function ZoomableFigure({ src, alt, caption }: { src: string; alt: string; capti
 function CollapsibleSection({ title, num, severity, children, defaultOpen = false, forceOpen }: { title: string; num: string; severity: string; children: React.ReactNode; defaultOpen?: boolean; forceOpen?: boolean }) {
   const [localOpen, setLocalOpen] = useState(defaultOpen);
   const open = forceOpen !== undefined ? forceOpen : localOpen;
-  const sevColor = severity === "high" ? "bg-[#BE3C3C] text-white" : severity === "medium" ? "bg-[#C49628] text-white" : "bg-[#6E7682] text-white";
+  const SevIcon = severity === "high" ? AlertTriangle : severity === "medium" ? Info : Minus;
+  const sevClass = severity === "high" ? "sev-badge-high" : severity === "medium" ? "sev-badge-medium" : "sev-badge-low";
   const sevLabel = severity === "high" ? "High" : severity === "medium" ? "Medium" : "Low";
   return (
     <div className="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden mb-4 transition-colors">
@@ -305,7 +327,7 @@ function CollapsibleSection({ title, num, severity, children, defaultOpen = fals
         <ChevronRight className={`h-4 w-4 text-[#6E7682] dark:text-gray-500 transition-transform duration-200 flex-shrink-0 ${open ? "rotate-90" : ""}`} />
         <span className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4] flex-shrink-0">{num}</span>
         <span className="text-sm font-semibold text-gray-800 dark:text-gray-200 flex-1">{title}</span>
-        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider ${sevColor}`}>{sevLabel}</span>
+        <span className={`sev-badge ${sevClass}`}><SevIcon className="h-3 w-3" />{sevLabel}</span>
       </button>
       {open && <div className="px-4 pb-4 border-t border-gray-100 dark:border-gray-800 collapsible-content">{children}</div>}
     </div>
@@ -522,6 +544,10 @@ export default function ReportPage() {
   const highlightsRef = useRef<Map<string, { text: string; color: string }>>(new Map());
   const fabCollapseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [highlightCount, setHighlightCount] = useState(0);
+  const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [glossarySearch, setGlossarySearch] = useState("");
+  const [quickFactsDismissed, setQuickFactsDismissed] = useState(false);
+  const [quickFactIdx, setQuickFactIdx] = useState(0);
 
   /* Computed: remaining read time */
   const remainingMinutes = Math.max(0, Math.round((100 - progress) / 100 * 18));
@@ -530,6 +556,28 @@ export default function ReportPage() {
   const finSort = useSortableTable(FINANCIAL_TIMELINE, "year");
   /* Sortable divisional table */
   const divSort = useSortableTable(DIVISIONAL_DATA, "year");
+
+  /* YoY income change map for sparkline tooltips */
+  const yoyMap = useMemo(() => {
+    const map = new Map<number, string>();
+    FINANCIAL_TIMELINE.forEach((r, i) => {
+      if (i > 0) {
+        const prev = FINANCIAL_TIMELINE[i - 1].incomeNum;
+        const change = ((r.incomeNum - prev) / prev * 100).toFixed(1);
+        map.set(r.year, `${change >= 0 ? "+" : ""}${change}%`);
+      } else {
+        map.set(r.year, "—");
+      }
+    });
+    return map;
+  }, []);
+
+  /* Filtered glossary terms */
+  const filteredGlossary = useMemo(() => {
+    if (!glossarySearch.trim()) return GLOSSARY_TERMS;
+    const q = glossarySearch.toLowerCase();
+    return GLOSSARY_TERMS.filter((t) => t.term.toLowerCase().includes(q) || t.def.toLowerCase().includes(q));
+  }, [glossarySearch]);
 
   useEffect(() => { document.documentElement.classList.toggle("dark", darkMode); }, [darkMode]);
   useEffect(() => { document.documentElement.style.fontSize = `${fontSize}%`; }, [fontSize]);
@@ -560,10 +608,20 @@ export default function ReportPage() {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "k") { e.preventDefault(); setSearchOpen((o) => !o); setSearchKey((k) => k + 1); }
+      if (e.key === "Escape" && glossaryOpen) { setGlossaryOpen(false); setGlossarySearch(""); }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, []);
+  }, [glossaryOpen]);
+
+  /* Quick facts rotation */
+  useEffect(() => {
+    if (quickFactsDismissed) return;
+    const timer = setInterval(() => {
+      setQuickFactIdx((i) => (i + 1) % QUICK_FACTS.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [quickFactsDismissed]);
 
   /* Highlight mode: mouseup handler on main */
   const handleMainMouseUp = useCallback(() => {
@@ -720,6 +778,12 @@ export default function ReportPage() {
               {highlightCount > 0 && !highlightMode && (
                 <span className="hidden lg:inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#C49628] rounded-full">{highlightCount}</span>
               )}
+              {/* Glossary button */}
+              <Tooltip><TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" onClick={() => setGlossaryOpen(true)} className="hidden lg:inline-flex h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800" aria-label="Glossary">
+                  <BookOpen className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger><TooltipContent><p>Glossary <span className="kbd ml-1">G</span></p></TooltipContent></Tooltip>
               {/* Section nav buttons */}
               <Tooltip><TooltipTrigger asChild>
                 <Button variant="ghost" size="icon" onClick={goToPrevSection} disabled={activeIdx <= 0} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800 disabled:opacity-30">
@@ -742,6 +806,41 @@ export default function ReportPage() {
 
       {/* ── SEARCH OVERLAY ── */}
       <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} searchKey={searchKey} />
+
+      {/* ── GLOSSARY PANEL ── */}
+      {glossaryOpen && <div className="glossary-overlay no-print" onClick={() => { setGlossaryOpen(false); setGlossarySearch(""); }} />}
+      {glossaryOpen && (
+        <div className="glossary-panel no-print">
+          <div className="px-5 py-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-[#002D72] dark:text-[#4DA3D4]" />
+              <span className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4]">Glossary</span>
+              <span className="text-[10px] text-[#6E7682] dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded font-medium">{filteredGlossary.length}</span>
+            </div>
+            <button onClick={() => { setGlossaryOpen(false); setGlossarySearch(""); }} className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors" aria-label="Close glossary"><X className="h-4 w-4 text-gray-500" /></button>
+          </div>
+          <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800/50">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#6E7682] dark:text-gray-500" />
+              <input type="text" value={glossarySearch} onChange={(e) => setGlossarySearch(e.target.value)} placeholder="Filter terms…" className="glossary-search-input" autoFocus />
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto custom-scrollbar">
+            {filteredGlossary.length === 0 && (
+              <div className="px-5 py-8 text-center text-sm text-[#6E7682] dark:text-gray-500">No terms match &ldquo;{glossarySearch}&rdquo;</div>
+            )}
+            {filteredGlossary.map((item) => (
+              <div key={item.term} className="glossary-item">
+                <p className="glossary-term-name">{item.term}</p>
+                <p className="glossary-term-def">{item.def}</p>
+              </div>
+            ))}
+          </div>
+          <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-800/50 text-[10px] text-[#6E7682] dark:text-gray-500 text-center">
+            Press <span className="kbd">Esc</span> to close
+          </div>
+        </div>
+      )}
 
       {/* ── MOBILE NAV OVERLAY ── */}
       {mobileNavOpen && (
@@ -862,8 +961,12 @@ export default function ReportPage() {
               </div>
 
               <div className="relative">
-                {/* Top gradient bar */}
-                <div className="h-1.5 rounded-full mb-8 bg-gradient-to-r from-[#002D72] via-[#0078AA] to-[#00B4D8]" />
+                {/* Top separator */}
+                <div className="cover-separator">
+                  <div className="cover-sep-thin" />
+                  <div className="cover-sep-thick" />
+                  <div className="cover-sep-diamond" />
+                </div>
 
                 {/* Tagline badge */}
                 <div className="flex justify-center mb-6">
@@ -878,7 +981,11 @@ export default function ReportPage() {
                   <p className="mt-3 text-lg sm:text-xl text-[#0078AA] dark:text-[#0099CC] font-semibold leading-relaxed max-w-2xl mx-auto">A Decade of Performance, Present Challenges<br className="hidden sm:block" /> and the Road to 2030</p>
                 </div>
 
-                <div className="h-1.5 rounded-full mb-8 bg-gradient-to-r from-[#002D72] via-[#0078AA] to-[#00B4D8]" />
+                <div className="cover-separator">
+                  <div className="cover-sep-thin" />
+                  <div className="cover-sep-thick" />
+                  <div className="cover-sep-diamond" />
+                </div>
 
                 <div className="text-center space-y-1.5 mb-8">
                   <p className="text-sm text-[#6E7682] dark:text-gray-400">Financial, Operational &amp; Market Review, 2016–2026</p>
@@ -906,6 +1013,23 @@ export default function ReportPage() {
               </div>
             </section>
 
+            {/* ══════ QUICK FACTS BANNER ══════ */}
+            {!quickFactsDismissed ? (
+              <div className="quick-facts-banner no-print animate-fade-in">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 pl-3">
+                    <p className="text-[11px] font-bold text-[#0078AA] dark:text-[#0099CC] uppercase tracking-wider mb-1 flex items-center gap-1.5"><Lightbulb className="h-3.5 w-3.5" /> Did you know?</p>
+                    <p className="quick-fact-text text-sm text-gray-800 dark:text-gray-300 leading-relaxed" key={quickFactIdx}>{QUICK_FACTS[quickFactIdx]}</p>
+                  </div>
+                  <button onClick={() => setQuickFactsDismissed(true)} className="p-1 rounded-md text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors flex-shrink-0 mt-0.5" aria-label="Dismiss"><X className="h-4 w-4" /></button>
+                </div>
+              </div>
+            ) : (
+              <div className="mb-6 no-print">
+                <button className="quick-facts-show-link" onClick={() => setQuickFactsDismissed(false)}><Eye className="h-3.5 w-3.5" /> Show tips</button>
+              </div>
+            )}
+
             {/* ══════ EXECUTIVE SUMMARY ══════ */}
             <AnimatedSection id="executive-summary" className="mb-14">
               <div className="flex items-center gap-3 mb-1">
@@ -915,15 +1039,16 @@ export default function ReportPage() {
                 </button>
               </div>
 
-              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">Nuffield Health enters 2026 as the UK&apos;s largest healthcare charity and its largest charity by income, but with a paradox at its core: <strong>record trading strength</strong> alongside a <strong>persistent accounting deficit</strong>. In 2025 group income reached <span className="key-figure">£1.48bn</span> and adjusted EBITDA hit a record of roughly <span className="key-figure">~£123m</span> (up 33.5%), yet the charity still reported a post-tax deficit of <span className="key-figure" style={{ borderColor: "rgba(190,60,60,0.2)", background: "linear-gradient(135deg, rgba(190,60,60,0.06) 0%, rgba(190,60,60,0.03) 100%)" }}>£58.8m</span> — the bulk of which (approximately £27m) was a non-cash fair-value accounting adjustment, leaving an underlying deficit of about £31.4m, a modest improvement on 2024.</p>
+              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">Nuffield Health enters 2026 as the UK&apos;s largest healthcare charity and its largest charity by income, but with a paradox at its core: <strong>record trading strength</strong> alongside a <strong>persistent accounting deficit</strong>. In 2025 group income reached <span className="key-figure">£1.48bn</span> and adjusted <abbr className="report-abbr" title="Earnings Before Interest, Taxes, Depreciation & Amortization">EBITDA</abbr> hit a record of roughly <span className="key-figure">~£123m</span> (up 33.5%), yet the charity still reported a post-tax deficit of <span className="key-figure" style={{ borderColor: "rgba(190,60,60,0.2)", background: "linear-gradient(135deg, rgba(190,60,60,0.06) 0%, rgba(190,60,60,0.03) 100%)" }}>£58.8m</span> — the bulk of which (approximately £27m) was a non-cash fair-value accounting adjustment, leaving an underlying deficit of about £31.4m, a modest improvement on 2024.</p>
 
-              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-6">Over the decade, income nearly doubled from £840m (2016) to £1.48bn (2025), driven overwhelmingly by the <strong>hospitals division</strong>, which now generates roughly 70% of income and rides record NHS waiting lists that have pushed patients toward private medical insurance (PMI) and self-pay.</p>
+              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-6">Over the decade, income nearly doubled from £840m (2016) to £1.48bn (2025), driven overwhelmingly by the <strong>hospitals division</strong>, which now generates roughly 70% of income and rides record <abbr className="report-abbr" title="National Health Service">NHS</abbr> waiting lists that have pushed patients toward private medical insurance (<abbr className="report-abbr" title="Private Medical Insurance">PMI</abbr>) and self-pay.</p>
 
               {/* KPI Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mb-8">
-                {[{ v: <AnimatedCounter value={1480} prefix="£" suffix="m" />, raw: "£1.48bn", l: "Group Income (2025)", icon: TrendingUp, variant: "kpi-positive" }, { v: <AnimatedCounter value={123} prefix="~£" suffix="m" />, raw: "~£123m", l: "Adjusted EBITDA (Record)", icon: BarChart3, variant: "" }, { v: <AnimatedCounter value={166} prefix="£" suffix="m" />, raw: "£166m", l: "Social Value Created", icon: HeartPulse, variant: "kpi-positive" }, { v: <span>(£58.8m)</span>, raw: "(£58.8m)", l: "Post-Tax Deficit", icon: TrendingDown, variant: "kpi-negative" }, { v: <span>+33.5%</span>, raw: "+33.5%", l: "EBITDA Growth YoY", icon: Activity, variant: "kpi-positive" }, { v: <AnimatedCounter value={18566} />, raw: "18,566", l: "Avg. Employees", icon: Users, variant: "" }].map((kpi) => (
-                  <div key={kpi.l} className={`kpi-card group hover:scale-[1.02] transition-transform duration-200 ${kpi.variant}`}>
+                {[{ v: <AnimatedCounter value={1480} prefix="£" suffix="m" />, raw: "£1.48bn", l: "Group Income (2025)", icon: TrendingUp, variant: "kpi-positive", trend: "up", span: "sm:col-span-2" }, { v: <AnimatedCounter value={123} prefix="~£" suffix="m" />, raw: "~£123m", l: "Adjusted EBITDA (Record)", icon: BarChart3, variant: "", trend: "up" }, { v: <AnimatedCounter value={166} prefix="£" suffix="m" />, raw: "£166m", l: "Social Value Created", icon: HeartPulse, variant: "kpi-positive", trend: "up" }, { v: <span>(£58.8m)</span>, raw: "(£58.8m)", l: "Post-Tax Deficit", icon: TrendingDown, variant: "kpi-negative", trend: "down" }, { v: <span>+33.5%</span>, raw: "+33.5%", l: "EBITDA Growth YoY", icon: Activity, variant: "kpi-positive", trend: "up" }, { v: <AnimatedCounter value={18566} />, raw: "18,566", l: "Avg. Employees", icon: Users, variant: "", trend: "neutral" }].map((kpi) => (
+                  <div key={kpi.l} className={`kpi-card group hover:scale-[1.02] transition-transform duration-200 ${kpi.variant} ${kpi.span || ""}`}>
                     <div className="kpi-shine" />
+                    <span className={`kpi-trend ${kpi.trend === "up" ? "kpi-trend-up" : kpi.trend === "down" ? "kpi-trend-down" : "kpi-trend-neutral"}`}>{kpi.trend === "up" ? "↑" : kpi.trend === "down" ? "↓" : "–"}</span>
                     <kpi.icon className="h-4 w-4 mb-1.5 opacity-60 group-hover:opacity-100 transition-opacity" />
                     <div className="kpi-value">{kpi.v}</div>
                     <div className="kpi-label">{kpi.l}</div>
@@ -1002,26 +1127,31 @@ export default function ReportPage() {
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-4">Nuffield Health is the UK&apos;s largest healthcare charity, operating 35 private hospitals and ~110 fitness &amp; wellbeing centres. Founded in 1957 by Lord Nuffield, it became a charitable company limited by guarantee. The charity has undergone significant structural and leadership changes over the past decade:</p>
 
               {/* Timeline */}
-              <div className="space-y-0 mb-6 ml-2">
-                {[
-                  { year: "2016", event: "Acquired 35 Virgin Active gyms, expanding the fitness estate to 110+ centres.", color: "bg-[#002D72]" },
-                  { year: "2017–18", event: "Restructuring and onerous-lease charges drove a £23.8m deficit. 31 hospitals, 111 gyms reported.", color: "bg-[#BE3C3C]" },
-                  { year: "2020", event: "COVID-19: NHS block-booked the entire hospital estate. Income dropped to £780m.", color: "bg-[#BE3C3C]" },
-                  { year: "2021", event: "Acquired Aspen Healthcare (6 hospitals). Post-pandemic recovery began; income returned to £996m.", color: "bg-[#0078AA]" },
-                  { year: "2022–24", event: "Energy costs surged £33m to £58.1m. Hospital revenue grew from £826m to £1,030m. Persistent deficits.", color: "bg-[#0078AA]" },
-                  { year: "2025", event: "Record EBITDA ~£123m (+33.5%). Group income £1.48bn. Social value £166m. Deficit £58.8m (largely non-cash).", color: "bg-[#008250]" },
-                ].map((item, i) => (
-                  <div key={i} className="flex gap-3 items-start">
-                    <div className="flex flex-col items-center">
-                      <div className={`w-2.5 h-2.5 rounded-full ${item.color} ring-4 ring-[#E9F1F7] dark:ring-gray-900 flex-shrink-0`} />
-                      {i < 5 && <div className="w-px h-full min-h-[24px] bg-gray-200 dark:bg-gray-800" />}
+              <div className="timeline-panel">
+                <p className="timeline-panel-label"><Clock className="h-3.5 w-3.5" /> Corporate Timeline</p>
+                <div className="space-y-0 ml-1">
+                  {[
+                    { year: "2016", event: "Acquired 35 Virgin Active gyms, expanding the fitness estate to 110+ centres.", icon: Building2 },
+                    { year: "2017–18", event: "Restructuring and onerous-lease charges drove a £23.8m deficit. 31 hospitals, 111 gyms reported.", icon: AlertTriangle },
+                    { year: "2020", event: "COVID-19: NHS block-booked the entire hospital estate. Income dropped to £780m.", icon: HeartPulse },
+                    { year: "2021", event: "Acquired Aspen Healthcare (6 hospitals). Post-pandemic recovery began; income returned to £996m.", icon: TrendingUp },
+                    { year: "2022–24", event: "Energy costs surged £33m to £58.1m. Hospital revenue grew from £826m to £1,030m. Persistent deficits.", icon: Zap },
+                    { year: "2025", event: "Record EBITDA ~£123m (+33.5%). Group income £1.48bn. Social value £166m. Deficit £58.8m (largely non-cash).", icon: Trophy },
+                  ].map((item, i) => (
+                    <div key={i} className="flex gap-3 items-start">
+                      <div className="flex flex-col items-center flex-shrink-0">
+                        <div className="w-2.5 h-2.5 rounded-full bg-[#002D72] dark:bg-[#4DA3D4] ring-4 ring-[#E9F1F7] dark:ring-gray-900 flex-shrink-0" />
+                        {i < 5 && <div className={`w-px h-full min-h-[28px] ${i === 4 ? "timeline-connector-gradient" : "bg-gray-200 dark:bg-gray-800"}`} />}
+                      </div>
+                      <div className="timeline-item flex-1 -mt-0.5">
+                        <div className="flex items-center gap-2 mb-1 flex-wrap">
+                          <span className="timeline-year-badge"><item.icon className="timeline-year-icon" />{item.year}</span>
+                        </div>
+                        <span className="text-sm text-gray-800 dark:text-gray-300">{item.event}</span>
+                      </div>
                     </div>
-                    <div className="pb-4 -mt-0.5">
-                      <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-white bg-[#002D72] dark:bg-[#0078AA] mr-2">{item.year}</span>
-                      <span className="text-sm text-gray-800 dark:text-gray-300">{item.event}</span>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
               <div className="callout-box dark:bg-[#002D72]/10 dark:border-l-[#0078AA]">
                 <p className="callout-title dark:text-[#4DA3D4]"><Building2 className="inline h-4 w-4 mr-1.5 -mt-0.5" />Scale</p>
@@ -1084,7 +1214,9 @@ export default function ReportPage() {
                         <td className="num">{row.socialValue === "n/d" ? "n/d" : `£${row.socialValue}m`}</td>
                         <td className="text-xs text-gray-600 dark:text-gray-400">{row.notes}</td>
                         <td className="hidden sm:table-cell">
-                          <div className="sparkline-bar bg-gray-100 dark:bg-gray-800"><div className="sparkline-bar-fill" style={{ width: `${Math.round((row.incomeNum / MAX_INCOME) * 100)}%` }} /></div>
+                          <div className="sparkline-bar sparkline-tooltip bg-gray-100 dark:bg-gray-800" data-sparkline-tip={`£${row.income}m · ${Math.round((row.incomeNum / MAX_INCOME) * 100)}% of max · YoY: ${yoyMap.get(row.year) || "—"}`}>
+                            <div className="sparkline-bar-fill" style={{ width: `${Math.round((row.incomeNum / MAX_INCOME) * 100)}%` }} />
+                          </div>
                         </td>
                       </tr>
                       );
@@ -1201,8 +1333,8 @@ export default function ReportPage() {
             <AnimatedSection id="market-outlook" className="mb-14">
               <h2 className="section-heading"><span className="section-num-badge">05</span> Market Outlook to 2030</h2>
               <h3 className="subsection-heading">4.1 UK Private Acute Healthcare: Growth Cooling, Mix Shifting</h3>
-              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">LaingBuisson&apos;s 10th-edition <em>Private Acute Healthcare UK Market Report</em> values the total UK market at <span className="key-figure">£13.79bn</span> in 2024, with growth having &ldquo;fallen back to 6.9% in 2024 (4.2% in real terms)&rdquo; after three years of 9.8–13.7% growth. Independent acute hospitals were £7.2bn, clinics £5.73bn, and NHS Private Patient Units £852m (+13.4% real).</p>
-              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">Critically, <strong>self-pay has plateaued</strong> (growth &lt; 0.1% in 2024) as consumers cut discretionary spend — wider economic uncertainty, not improved NHS access, is the cause. PMI covered 6.5m people in 2024 with £4bn of claims (+13%). One external forecast models the UK private healthcare market growing at <strong>~3.4% CAGR to 2033</strong>; treat as a projection.</p>
+              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">LaingBuisson&apos;s 10th-edition <em>Private Acute Healthcare UK Market Report</em> values the total UK market at <span className="key-figure">£13.79bn</span> in 2024, with growth having &ldquo;fallen back to 6.9% in 2024 (4.2% in real terms)&rdquo; after three years of 9.8–13.7% growth. Independent acute hospitals were £7.2bn, clinics £5.73bn, and <abbr className="report-abbr" title="National Health Service">NHS</abbr> Private Patient Units £852m (+13.4% real).</p>
+              <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">Critically, <strong>self-pay has plateaued</strong> (growth &lt; 0.1% in 2024) as consumers cut discretionary spend — wider economic uncertainty, not improved <abbr className="report-abbr" title="National Health Service">NHS</abbr> access, is the cause. <abbr className="report-abbr" title="Private Medical Insurance">PMI</abbr> covered 6.5m people in 2024 with £4bn of claims (+13%). One external forecast models the UK private healthcare market growing at <strong>~3.4% CAGR to 2033</strong>; treat as a projection.</p>
               <div className="callout-box dark:bg-[#002D72]/10 dark:border-l-[#0078AA]">
                 <p className="callout-title dark:text-[#4DA3D4]"><TrendingUp className="inline h-4 w-4 mr-1.5 -mt-0.5" />Interpretation for Nuffield</p>
                 <p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">The demand engine is rotating from self-pay (cooling) toward PMI (resilient) and NHS PPU-style activity (growing). <strong>Payor-mix agility</strong> — not blanket volume growth — is the 2026–2030 winning move.</p>
@@ -1210,7 +1342,7 @@ export default function ReportPage() {
 
               <h3 className="subsection-heading">4.2 NHS Waiting Lists: High, but Falling</h3>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">The waiting list peaked at <span className="key-figure">7.7m</span> (Sept 2023), fell to 7.29m by end-2025, and by <strong>April 2026 stood at <span className="key-figure">7.22m</span> cases</strong> (~6.11m individual patients). NHS England reports that in March 2026, <strong>65.3% of patients were within the 18-week standard</strong> — &ldquo;the largest year-on-year reduction in 16 years&rdquo; — but still far from the <strong>92% constitutional standard the government has pledged to restore by March 2029</strong>.</p>
-              <ZoomableFigure src="/charts/nhs_waitinglist_trajectory.png" alt="NHS Waiting List Trajectory" caption={<><strong>Figure 5.</strong> NHS England RTT waiting list trajectory (left axis, millions of cases) and % within 18-week standard (right axis). Dashed gold line: 92% constitutional target pledged by March 2029.</>} />
+              <ZoomableFigure src="/charts/nhs_waitinglist_trajectory.png" alt="NHS Waiting List Trajectory" caption={<><strong>Figure 5.</strong> <abbr className="report-abbr" title="National Health Service">NHS</abbr> England <abbr className="report-abbr" title="Referral-to-Treatment">RTT</abbr> waiting list trajectory (left axis, millions of cases) and % within 18-week standard (right axis). Dashed gold line: 92% constitutional target pledged by March 2029.</>} />
 
               <h3 className="subsection-heading">4.3 UK Fitness: Record Highs, Value-Led Growth</h3>
               <p className="text-[15px] leading-relaxed text-gray-800 dark:text-gray-300 mb-3">Per Leisure DB&apos;s <em>State of the UK Fitness Industry Report 2025</em>: <strong>7,202 gyms</strong>, <strong>11.3m members</strong> (+5.4%), <strong>16.6% penetration</strong> and market value up over £500m to <strong>£6.5bn</strong> — all-time highs. ukactive&apos;s 2026 report cites penetration reaching 18% and 12.2m members.</p>
@@ -1229,7 +1361,7 @@ export default function ReportPage() {
 
               <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">A</span> Commercial / Trading (Hospitals)</h3>
               <div className="space-y-2.5 mb-3 ml-2">
-                {[<><strong>Rebalance payor mix toward PMI and higher-acuity private work</strong> as self-pay cools and NHS commissioning tightens. Benchmark pricing/acuity optimisation against Spire&apos;s margin discipline (17.8% hospitals EBITDA margin).</>, <><strong>Hedge NHS-commissioning volatility.</strong> Assume a Spire-style NHS revenue shock scenario (~25% Q1 dips) in 2026 budgeting; diversify across ICBs and lean into community diagnostic centre and Patient Choice channels where funded.</>, <><strong>Capture displaced waiting-list demand</strong> in the longest-wait specialties (orthopaedics, ophthalmology) where the independent sector already dominates NHS-funded activity.</>].map((text, i) => (
+                {[<><strong>Rebalance payor mix toward PMI and higher-acuity private work</strong> as self-pay cools and NHS commissioning tightens. Benchmark pricing/acuity optimisation against Spire&apos;s margin discipline (17.8% hospitals EBITDA margin).</>, <><strong>Hedge NHS-commissioning volatility.</strong> Assume a Spire-style NHS revenue shock scenario (~25% Q1 dips) in 2026 budgeting; diversify across <abbr className="report-abbr" title="Integrated Care Board">ICB</abbr>s and lean into <abbr className="report-abbr" title="Community Diagnostic Centre">CDC</abbr> and Patient Choice channels where funded.</>, <><strong>Capture displaced waiting-list demand</strong> in the longest-wait specialties (orthopaedics, ophthalmology) where the independent sector already dominates NHS-funded activity.</>].map((text, i) => (
                   <div key={i} className="rec-item flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
                 ))}
               </div>
