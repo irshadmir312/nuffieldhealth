@@ -467,3 +467,55 @@ Stage Summary:
 - 1 UX bug fixed (chart lazy loading)
 - Comprehensive QA with agent-browser + VLM vision analysis
 - Zero lint errors, zero runtime errors, zero 500 errors confirmed
+
+---
+Task ID: 12
+Agent: webDevReview (Round 7)
+Task: Advanced styling polish and interactive features
+
+Work Log:
+- Added `.stat-card` CSS class with translateY(-2px) hover lift + shadow increase + dark mode support
+- Enhanced `.subsection-heading` hover: border-left-width animates from 3px to 5px, color shifts to lighter cyan (#00B4D8)
+- Added `.table-caption-row` class: left border accent, muted italic style, proper spacing between caption and export button
+- Added `.rec-item` class: recommendation items get subtle background highlight + left accent border on hover
+- Enhanced `.source-item` CSS: added border-left slide-in on hover with padding-left transition, proper column gap (gap-x-8)
+- Added `.mobile-nav-overlay` class: navy-tinted overlay (rgba(0,45,114,0.25)) instead of plain black/20
+- Added dark mode link color improvement: `.dark main a` uses cyan/teal (#22D3EE) for contrast
+- Added print styles for `.figure-container`: light gray border for clear chart boundaries in print
+- Added `.collapsible-open-header` class: subtle accent background tint when collapsible section is open
+- Enhanced `.callout-box:hover`: brighter background + left border glow with box-shadow
+- Added `.user-highlight` CSS: gold-tinted highlight background with dark mode variant
+- Added Text Highlight/Annotation Tool: Highlighter button in header toolbar, highlightMode state, mouseup handler on main, highlights stored in Map ref with DOM mark elements, count badge shown when highlights exist, clear-all via re-clicking active button
+- Added table sparkline mini-charts: 30px-wide gradient bars in financial table's last column showing relative income (proportion of £1,480m), hidden on mobile
+- Replaced single Back to Top button with FAB group: primary button with progress ring, secondary buttons (Top/Search/Bottom) with staggered fan expansion animation, auto-collapse after 3 seconds
+- Added Reading Position Bookmark in sidebar: tracks previous section when scrolled past 2+ sections, shows "Last Position" card with section name and Resume button
+- Expanded CopyTableButton to dropdown with two options: "Copy as CSV" (existing) and "Copy as Markdown" (new pipe table format), click-outside-to-close
+- Added ArrowDown icon import
+- Fixed `react-hooks/refs` lint errors by converting highlightCount from ref-derived to state
+- Fixed `react-hooks/set-state-in-effect` by restructuring lastPosition tracking with ref + conditional setState
+
+Stage Summary:
+- 10 CSS styling enhancements implemented (stat-card lift, subsection underline animation, table caption accent, rec-item hover, source hover slide-in, navy mobile overlay, dark mode link colors, print chart borders, collapsible open indicator, callout hover glow)
+- 5 new interactive features (text highlight annotation, sparkline bars, FAB group, reading position bookmark, table export dropdown)
+- Zero lint errors, clean compile confirmed
+
+---
+Task ID: 13
+Agent: Main Agent (Round 7 QA)
+Task: Comprehensive QA verification of Round 7 features
+
+Work Log:
+- Lint check: zero errors
+- Dev log: all ✓ Compiled, clean 200 responses
+- agent-browser QA: opened page, verified all DOM elements
+- Verified components: 6 KPIs, 2 tables, 6 figures, 8 section badges, tfoot, thumb strip, footer, sidebar, 21 sources, 6 key figures, 4 rec badges, 3 competitor cards, 2 review cards, 4 glance cards, 4 stat cards, 9 rec items, 2 table captions
+- Verified new features: Highlighter button (gold outline on active), 10 sparkline bars (30px, gradient fill), FAB group (3 secondary buttons: top/search/bottom), Last Position card (appears after 2 sections), 2 export dropdowns (CSV + Markdown)
+- Verified all 15 images loaded (zero broken images)
+- Verified 1 external link (nuffieldhealth.com), zero empty anchors
+- VLM visual analysis: 9/10 professional quality rating
+- VLM confirmed: gradient title, clean layout, no visual bugs, polished design
+
+Stage Summary:
+- All Round 7 features verified working
+- Zero bugs, zero errors
+- VLM quality rating: 9/10

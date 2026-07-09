@@ -1900,3 +1900,378 @@ main a:hover {
 .dark .pin-icon-cell .pin-dot {
   background: #0099CC;
 }
+
+/* ══════════════════════════════════════════
+   STAT CARD HOVER LIFT EFFECT
+   ══════════════════════════════════════════ */
+.stat-card {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  cursor: default;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0,45,114,0.1);
+  border-color: rgba(0,120,170,0.3);
+}
+
+.dark .stat-card:hover {
+  box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  border-color: rgba(0,120,170,0.2);
+}
+
+/* ══════════════════════════════════════════
+   SUBSECTION HEADING ANIMATED UNDERLINE
+   ══════════════════════════════════════════ */
+.subsection-heading {
+  transition: border-left-width 0.25s ease, border-left-color 0.25s ease;
+}
+
+.subsection-heading:hover {
+  border-left-width: 5px;
+  border-left-color: #00B4D8;
+}
+
+.dark .subsection-heading:hover {
+  border-left-color: #22D3EE;
+}
+
+/* ══════════════════════════════════════════
+   TABLE CAPTION ENHANCEMENT
+   ══════════════════════════════════════════ */
+.table-caption-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  padding-left: 12px;
+  border-left: 3px solid rgba(0,45,114,0.15);
+  color: #6E7682;
+  font-size: 12px;
+  font-style: italic;
+}
+
+.dark .table-caption-row {
+  border-left-color: rgba(0,120,170,0.2);
+  color: #6B7280;
+}
+
+/* ══════════════════════════════════════════
+   RECOMMENDATION ITEM HOVER EFFECT
+   ══════════════════════════════════════════ */
+.rec-item {
+  border-left: 3px solid transparent;
+  border-radius: 0 8px 8px 0;
+  padding: 8px 12px;
+  margin-left: -12px;
+  transition: background-color 0.2s ease, border-left-color 0.2s ease;
+}
+
+.rec-item:hover {
+  background-color: rgba(0,120,170,0.04);
+  border-left-color: #0078AA;
+}
+
+.dark .rec-item:hover {
+  background-color: rgba(0,120,170,0.08);
+  border-left-color: #0099CC;
+}
+
+/* ══════════════════════════════════════════
+   SOURCES SECTION ENHANCED HOVER
+   ══════════════════════════════════════════ */
+.source-item {
+  border-left: 3px solid transparent;
+  transition: background-color 0.2s ease, border-left-color 0.2s ease, padding-left 0.2s ease;
+}
+
+.source-item:hover {
+  background-color: #F1F5F9;
+  border-left-color: #0078AA;
+  padding-left: 14px;
+}
+
+.dark .source-item:hover {
+  background-color: rgba(255,255,255,0.04);
+  border-left-color: #0099CC;
+  padding-left: 14px;
+}
+
+/* ══════════════════════════════════════════
+   MOBILE NAV NAVY-TINTED OVERLAY
+   ══════════════════════════════════════════ */
+.mobile-nav-overlay {
+  background-color: rgba(0,45,114,0.25) !important;
+  backdrop-filter: blur-sm;
+  -webkit-backdrop-filter: blur(sm);
+}
+
+/* ══════════════════════════════════════════
+   DARK MODE LINK COLOR IMPROVEMENT IN MAIN
+   ══════════════════════════════════════════ */
+.dark main a {
+  color: #22D3EE;
+}
+
+.dark main a:hover {
+  color: #67E8F9;
+}
+
+/* ══════════════════════════════════════════
+   PRINT CHART BORDERS
+   ══════════════════════════════════════════ */
+@media print {
+  .figure-container {
+    border: 1px solid #D1D5DB !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
+
+/* ══════════════════════════════════════════
+   COLLAPSIBLE SECTION OPEN INDICATOR
+   ══════════════════════════════════════════ */
+.collapsible-open-header {
+  background-color: rgba(0,120,170,0.04);
+  border-radius: 0;
+}
+
+.dark .collapsible-open-header {
+  background-color: rgba(0,120,170,0.08);
+}
+
+/* ══════════════════════════════════════════
+   CALLOUT BOX HOVER IMPROVEMENT
+   ══════════════════════════════════════════ */
+.callout-box:hover {
+  background-color: #EFF5FB;
+  border-image: linear-gradient(180deg, #0078AA, #00B4D8) 1;
+  box-shadow: 0 0 12px rgba(0,120,170,0.1);
+}
+
+.dark .callout-box:hover {
+  background-color: rgba(0,120,170,0.08);
+  box-shadow: 0 0 16px rgba(0,120,170,0.15);
+}
+
+/* ══════════════════════════════════════════
+   USER HIGHLIGHT ANNOTATION
+   ══════════════════════════════════════════ */
+.user-highlight {
+  background: rgba(196,150,40,0.25);
+  border-radius: 2px;
+  padding: 0 1px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.dark .user-highlight {
+  background: rgba(196,150,40,0.35);
+}
+
+/* ══════════════════════════════════════════
+   FAB (FLOATING ACTION BUTTON) GROUP
+   ══════════════════════════════════════════ */
+.fab-group {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 10px;
+}
+
+.fab-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.fab-secondary {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: white;
+  color: #002D72;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.25s ease, opacity 0.25s ease, box-shadow 0.2s ease;
+  opacity: 0;
+  transform: scale(0.5) translateY(20px);
+  pointer-events: none;
+}
+
+.fab-secondary.visible {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+}
+
+.fab-secondary:hover {
+  box-shadow: 0 6px 16px rgba(0,45,114,0.15);
+  border-color: #0078AA;
+}
+
+.dark .fab-secondary {
+  background: #1F2937;
+  color: #4DA3D4;
+  border-color: #374151;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.dark .fab-secondary:hover {
+  box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+  border-color: #0078AA;
+}
+
+.fab-label {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: #1F2937;
+  color: white;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+/* ══════════════════════════════════════════
+   TABLE EXPORT DROPDOWN
+   ══════════════════════════════════════════ */
+.export-dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.export-dropdown-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  background: white;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  padding: 4px;
+  min-width: 160px;
+  z-index: 20;
+  animation: fadeIn 0.15s ease-out;
+}
+
+.dark .export-dropdown-menu {
+  background: #1F2937;
+  border-color: #374151;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+
+.export-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #374151;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  font-family: system-ui, -apple-system, sans-serif;
+  text-align: left;
+}
+
+.export-dropdown-item:hover {
+  background-color: #F1F5F9;
+}
+
+.dark .export-dropdown-item {
+  color: #D1D5DB;
+}
+
+.dark .export-dropdown-item:hover {
+  background-color: rgba(255,255,255,0.06);
+}
+
+/* ══════════════════════════════════════════
+   LAST POSITION BOOKMARK CARD
+   ══════════════════════════════════════════ */
+.last-position-card {
+  background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%);
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  padding: 12px;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.dark .last-position-card {
+  background: rgba(255,255,255,0.03);
+  border-color: #1F2937;
+}
+
+.last-position-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #0078AA;
+  background: rgba(0,120,170,0.08);
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+  width: 100%;
+  justify-content: center;
+  margin-top: 8px;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.last-position-btn:hover {
+  background-color: rgba(0,120,170,0.15);
+  color: #002D72;
+}
+
+.dark .last-position-btn {
+  color: #22D3EE;
+  background: rgba(0,120,170,0.12);
+}
+
+.dark .last-position-btn:hover {
+  background-color: rgba(0,120,170,0.2);
+  color: #67E8F9;
+}
+
+/* ══════════════════════════════════════════
+   SPARKLINE MINI BAR IN TABLE
+   ══════════════════════════════════════════ */
+.sparkline-bar {
+  width: 30px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+
+.sparkline-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #002D72, #0078AA);
+  transition: width 0.5s ease;
+}
+
+.dark .sparkline-bar-fill {
+  background: linear-gradient(90deg, #0078AA, #0099CC);
+}

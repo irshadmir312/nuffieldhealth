@@ -11,7 +11,7 @@ import {
   ArrowRight, Eye, Type, Minus, Plus, RotateCcw, ChevronsUpDown,
   Search, ArrowDownUp, ArrowLeft, ChevronUp, ChevronDown,
   Copy, Trophy, PoundSterling, Handshake, Gem, Zap, Layout,
-  ChevronLeft, Info, BookOpen, Quote, Pin, Image,
+  ChevronLeft, Info, BookOpen, Quote, Pin, Image, Highlighter, ArrowDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -301,7 +301,7 @@ function CollapsibleSection({ title, num, severity, children, defaultOpen = fals
   const sevLabel = severity === "high" ? "High" : severity === "medium" ? "Medium" : "Low";
   return (
     <div className="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden mb-4 transition-colors">
-      <button onClick={() => setLocalOpen(!localOpen)} className="w-full flex items-center gap-3 px-4 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors text-left">
+      <button onClick={() => setLocalOpen(!localOpen)} className={`w-full flex items-center gap-3 px-4 py-3.5 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors text-left ${open ? "collapsible-open-header" : ""}`}>
         <ChevronRight className={`h-4 w-4 text-[#6E7682] dark:text-gray-500 transition-transform duration-200 flex-shrink-0 ${open ? "rotate-90" : ""}`} />
         <span className="text-sm font-bold text-[#002D72] dark:text-[#4DA3D4] flex-shrink-0">{num}</span>
         <span className="text-sm font-semibold text-gray-800 dark:text-gray-200 flex-1">{title}</span>
@@ -333,17 +333,50 @@ function ShareToast({ show, onDone }: { show: boolean; onDone: () => void }) {
   );
 }
 
-/* ─────────── COPY TABLE BUTTON ─────────── */
+/* ─────────── COPY TABLE BUTTON (DROPDOWN) ─────────── */
 function CopyTableButton({ headers, rows }: { headers: string[]; rows: (string | number)[][] }) {
-  const [copied, setCopied] = useState(false);
-  const handleCopy = useCallback(() => {
+  const [copied, setCopied] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, [open]);
+
+  const handleCopyCSV = useCallback(() => {
     const csv = [headers.join(","), ...rows.map((r) => r.map((v) => `"${v}"`).join(","))].join("\n");
-    navigator.clipboard.writeText(csv).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {});
+    navigator.clipboard.writeText(csv).then(() => { setCopied("csv"); setTimeout(() => { setCopied(null); setOpen(false); }, 1500); }).catch(() => {});
   }, [headers, rows]);
+
+  const handleCopyMarkdown = useCallback(() => {
+    const pad = (s: string | number) => String(s).length;
+    const colWidths = headers.map((h, i) => Math.max(h.length, ...rows.map((r) => pad(r[i] ?? ""))));
+    const fmtRow = (cells: (string | number)[], pad = false) => cells.map((c, i) => pad ? String(c).padEnd(colWidths[i]) : String(c).padEnd(colWidths[i])).join(" | ");
+    const md = [`| ${fmtRow(headers)} |`, `| ${colWidths.map((w) => "-".repeat(w)).join(" | ")} |`, ...rows.map((r) => `| ${fmtRow(r, true)} |`)].join("\n");
+    navigator.clipboard.writeText(md).then(() => { setCopied("md"); setTimeout(() => { setCopied(null); setOpen(false); }, 1500); }).catch(() => {});
+  }, [headers, rows]);
+
   return (
-    <button onClick={handleCopy} className={`copy-btn no-print ${copied ? "copied" : ""}`}>
-      {copied ? <><Check className="h-3 w-3" /> Copied</> : <><Copy className="h-3 w-3" /> Copy CSV</>}
-    </button>
+    <div className="export-dropdown no-print" ref={menuRef}>
+      <button onClick={() => setOpen(!open)} className="copy-btn">
+        {copied ? <><Check className="h-3 w-3" /> Copied!</> : <><Copy className="h-3 w-3" /> Export</>}
+      </button>
+      {open && (
+        <div className="export-dropdown-menu">
+          <button className="export-dropdown-item" onClick={handleCopyCSV}>
+            <Copy className="h-3.5 w-3.5 text-[#6E7682] dark:text-gray-400" />
+            {copied === "csv" ? "Copied!" : "Copy as CSV"}
+          </button>
+          <button className="export-dropdown-item" onClick={handleCopyMarkdown}>
+            <FileText className="h-3.5 w-3.5 text-[#6E7682] dark:text-gray-400" />
+            {copied === "md" ? "Copied!" : "Copy as Markdown"}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -482,7 +515,13 @@ export default function ReportPage() {
   const [completedSections, setCompletedSections] = useState<Set<string>>(new Set());
   const [highlightedRows, setHighlightedRows] = useState<Set<string>>(new Set());
   const [chartGalleryOpen, setChartGalleryOpen] = useState<string | null>(null);
+  const [highlightMode, setHighlightMode] = useState(false);
+  const [fabOpen, setFabOpen] = useState(false);
+  const [lastPosition, setLastPosition] = useState<string | null>(null);
   const mainRef = useRef<HTMLDivElement>(null);
+  const highlightsRef = useRef<Map<string, { text: string; color: string }>>(new Map());
+  const fabCollapseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [highlightCount, setHighlightCount] = useState(0);
 
   /* Computed: remaining read time */
   const remainingMinutes = Math.max(0, Math.round((100 - progress) / 100 * 18));
@@ -526,6 +565,45 @@ export default function ReportPage() {
     return () => window.removeEventListener("keydown", h);
   }, []);
 
+  /* Highlight mode: mouseup handler on main */
+  const handleMainMouseUp = useCallback(() => {
+    if (!highlightMode) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+    const text = sel.toString().trim();
+    if (text.length < 3) return;
+    const mainEl = mainRef.current;
+    if (!mainEl) return;
+    if (!mainEl.contains(range.commonAncestorContainer)) return;
+    try {
+      const mark = document.createElement("mark");
+      mark.className = "user-highlight";
+      range.surroundContents(mark);
+      const id = `hl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      mark.id = id;
+      highlightsRef.current.set(id, { text, color: "gold" });
+      setHighlightCount(highlightsRef.current.size);
+      sel.removeAllRanges();
+    } catch {
+      /* cross-element selection: skip */
+    }
+  }, [highlightMode]);
+
+  const clearHighlights = useCallback(() => {
+    highlightsRef.current.forEach((_, id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        const parent = el.parentNode;
+        while (el.firstChild) parent?.insertBefore(el.firstChild, el);
+        parent?.removeChild(el);
+        parent?.normalize();
+      }
+    });
+    highlightsRef.current.clear();
+    setHighlightCount(0);
+  }, []);
+
   const scrollToSection = useCallback((id: string) => {
     const el = document.getElementById(id);
     if (el) { el.scrollIntoView({ behavior: "smooth" }); setMobileNavOpen(false); setNavPulseId(id); setTimeout(() => setNavPulseId(null), 600); }
@@ -538,6 +616,32 @@ export default function ReportPage() {
       if (prev.has(key)) { const next = new Set(prev); next.delete(key); return next; }
       if (prev.size >= 3) return prev;
       const next = new Set(prev); next.add(key); return next;
+    });
+  }, []);
+
+  /* Track last position for bookmark (after 2 sections) */
+  const prevSectionRef = useRef<string | null>(null);
+  const lastPositionRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const idx = NAV_ITEMS.findIndex((n) => n.id === activeSection);
+    if (idx >= 2 && prevSectionRef.current && prevSectionRef.current !== activeSection) {
+      lastPositionRef.current = prevSectionRef.current;
+      setLastPosition(prevSectionRef.current);
+    }
+    prevSectionRef.current = activeSection;
+  });
+
+  /* FAB auto-collapse timer */
+  const toggleFab = useCallback(() => {
+    setFabOpen((prev) => {
+      if (!prev) {
+        if (fabCollapseTimer.current) clearTimeout(fabCollapseTimer.current);
+        fabCollapseTimer.current = setTimeout(() => setFabOpen(false), 3000);
+      } else {
+        if (fabCollapseTimer.current) clearTimeout(fabCollapseTimer.current);
+      }
+      return !prev;
     });
   }, []);
 
@@ -607,6 +711,15 @@ export default function ReportPage() {
                   {readingMode === "compact" ? <Type className="h-4 w-4" /> : <Layout className="h-4 w-4" />}
                 </Button>
               </TooltipTrigger><TooltipContent><p>{readingMode === "compact" ? "Compact mode" : "Comfortable mode"}</p></TooltipContent></Tooltip>
+              {/* Highlight toggle */}
+              <Tooltip><TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" onClick={() => { if (highlightCount > 0 && highlightMode) { clearHighlights(); setHighlightMode(false); } else { setHighlightMode((m) => !m); } }} className={`hidden lg:inline-flex h-8 w-8 transition-colors ${highlightMode ? "text-[#C49628] bg-[#C49628]/10 hover:bg-[#C49628]/20" : "text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800"}`} aria-label="Highlight text">
+                  <Highlighter className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger><TooltipContent><p>{highlightCount > 0 && highlightMode ? `${highlightCount} highlights — click to clear` : highlightMode ? "Highlight mode ON — select text" : "Highlight text"}</p></TooltipContent></Tooltip>
+              {highlightCount > 0 && !highlightMode && (
+                <span className="hidden lg:inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-[#C49628] rounded-full">{highlightCount}</span>
+              )}
               {/* Section nav buttons */}
               <Tooltip><TooltipTrigger asChild>
                 <Button variant="ghost" size="icon" onClick={goToPrevSection} disabled={activeIdx <= 0} className="h-8 w-8 text-[#6E7682] dark:text-gray-400 hover:text-[#002D72] dark:hover:text-[#4DA3D4] hover:bg-[#E9F1F7] dark:hover:bg-gray-800 disabled:opacity-30">
@@ -632,7 +745,7 @@ export default function ReportPage() {
 
       {/* ── MOBILE NAV OVERLAY ── */}
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm md:hidden no-print animate-fade-in" onClick={() => setMobileNavOpen(false)}>
+        <div className="fixed inset-0 z-40 mobile-nav-overlay md:hidden no-print animate-fade-in" onClick={() => setMobileNavOpen(false)}>
           <div className="absolute right-0 top-16 bottom-0 w-72 bg-white dark:bg-gray-900 shadow-xl border-l border-gray-200 dark:border-gray-800 overflow-y-auto animate-slide-in-left" onClick={(e) => e.stopPropagation()}>
             <nav className="py-4">
               {NAV_ITEMS.map((item) => (
@@ -716,11 +829,25 @@ export default function ReportPage() {
                 <div className="flex items-center justify-between"><span>Reading mode</span><span className="kbd">Layout</span></div>
               </div>
             </div>
+            {lastPosition && (
+              <>
+                <Separator className="my-5 bg-gray-200 dark:bg-gray-800" />
+                <div className="px-3">
+                  <div className="last-position-card">
+                    <p className="text-[10px] font-semibold text-[#6E7682] dark:text-gray-500 tracking-widest uppercase mb-2">Last Position</p>
+                    <p className="text-xs font-medium text-[#002D72] dark:text-[#4DA3D4]">{NAV_ITEMS.find((n) => n.id === lastPosition)?.label || lastPosition}</p>
+                    <button className="last-position-btn" onClick={() => scrollToSection(lastPosition)}>
+                      <ArrowRight className="h-3 w-3" /> Resume
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </aside>
 
         {/* ── MAIN CONTENT ── */}
-        <main ref={mainRef} className="flex-1 min-w-0">
+        <main ref={mainRef} className="flex-1 min-w-0" onMouseUp={handleMainMouseUp}>
           <div className="max-w-[920px] mx-auto px-4 sm:px-8 py-8">
 
             {/* ══════ COVER ══════ */}
@@ -807,7 +934,7 @@ export default function ReportPage() {
               {/* Key Statistics Panel */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-8">
                 {[{ icon: Scale, label: "Income Growth (10yr)", value: "+76%", sub: "£840m → £1,480m" }, { icon: TrendingUp, label: "EBITDA Margin", value: "~8.3%", sub: "£123m / £1,480m" }, { icon: Hospital, label: "Hospital Rev Share", value: "~70%", sub: "Of total group income" }, { icon: Users, label: "Fitness Penetration", value: "16.6%", sub: "UK industry record" }].map((s) => (
-                  <div key={s.label} className="bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-800 rounded-lg p-3.5 text-center hover:border-[#0078AA]/30 dark:hover:border-[#0078AA]/20 transition-colors">
+                  <div key={s.label} className="stat-card bg-gray-50 dark:bg-gray-800/40 border border-gray-200 dark:border-gray-800 rounded-lg p-3.5 text-center hover:border-[#0078AA]/30 dark:hover:border-[#0078AA]/20">
                     <s.icon className="h-4 w-4 mx-auto mb-2 text-[#0078AA] dark:text-[#0099CC]" />
                     <div className="text-lg font-bold text-gray-900 dark:text-gray-100">{s.value}</div>
                     <div className="text-[11px] font-medium text-gray-600 dark:text-gray-400 mt-0.5">{s.label}</div>
@@ -956,7 +1083,9 @@ export default function ReportPage() {
                         <td className="num">{row.ebitda === "n/d" ? "n/d" : `£${row.ebitda}m`}</td>
                         <td className="num">{row.socialValue === "n/d" ? "n/d" : `£${row.socialValue}m`}</td>
                         <td className="text-xs text-gray-600 dark:text-gray-400">{row.notes}</td>
-                        <td className="hidden sm:table-cell" />
+                        <td className="hidden sm:table-cell">
+                          <div className="sparkline-bar bg-gray-100 dark:bg-gray-800"><div className="sparkline-bar-fill" style={{ width: `${Math.round((row.incomeNum / MAX_INCOME) * 100)}%` }} /></div>
+                        </td>
                       </tr>
                       );
                     })}
@@ -974,7 +1103,7 @@ export default function ReportPage() {
                   </tfoot>
                 </table>
               </div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="table-caption-row">
                 <p className="text-xs text-[#6E7682] dark:text-gray-500 italic">Table 1. Consolidated financial summary (£m). Click column headers to sort. <ArrowDownUp className="inline h-3 w-3" /> = sortable.</p>
                 <CopyTableButton headers={["Year", "Income (£m)", "Surplus/(Deficit) (£m)", "EBITDA (£m)", "Social Value (£m)", "Notes"]} rows={finSort.sorted.map((r) => [r.year, r.income, r.surplus, r.ebitda, r.socialValue, r.notes])} />
               </div>
@@ -1016,7 +1145,7 @@ export default function ReportPage() {
                   </tbody>
                 </table>
               </div>
-              <div className="flex items-center justify-between mb-6">
+              <div className="table-caption-row">
                 <p className="text-xs text-[#6E7682] dark:text-gray-500 italic">Table 2. Divisional revenue (£m). 2025 row shows YoY growth rather than absolute revenue.</p>
                 <CopyTableButton headers={["Year", "Hospitals", "Fitness/Other", "YoY Hosp.", "YoY Fit.", "Comment"]} rows={divSort.sorted.map((r) => [r.year, r.hospitals, r.fitness, r.yoyHosp, r.yoyFit, r.comment])} />
               </div>
@@ -1101,7 +1230,7 @@ export default function ReportPage() {
               <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">A</span> Commercial / Trading (Hospitals)</h3>
               <div className="space-y-2.5 mb-3 ml-2">
                 {[<><strong>Rebalance payor mix toward PMI and higher-acuity private work</strong> as self-pay cools and NHS commissioning tightens. Benchmark pricing/acuity optimisation against Spire&apos;s margin discipline (17.8% hospitals EBITDA margin).</>, <><strong>Hedge NHS-commissioning volatility.</strong> Assume a Spire-style NHS revenue shock scenario (~25% Q1 dips) in 2026 budgeting; diversify across ICBs and lean into community diagnostic centre and Patient Choice channels where funded.</>, <><strong>Capture displaced waiting-list demand</strong> in the longest-wait specialties (orthopaedics, ophthalmology) where the independent sector already dominates NHS-funded activity.</>].map((text, i) => (
-                  <div key={i} className="flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
+                  <div key={i} className="rec-item flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
                 ))}
               </div>
               <div className="trigger-box text-xs text-[#6E7682] dark:text-gray-400 border-l-2 border-[#C49628] pl-3 py-1.5 pr-8 bg-[#FDF5E6] dark:bg-[#C49628]/10 rounded-r-md mb-6"><Zap className="inline h-3 w-3 mr-1 text-[#C49628]" /><strong className="text-[#C49628]">Trigger to change course:</strong> if PMI claims growth falls below ~5% or self-pay declines year-on-year for two consecutive quarters, accelerate NHS-funded and corporate/occupational-health channels.</div>
@@ -1109,7 +1238,7 @@ export default function ReportPage() {
               <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">B</span> Fitness &amp; Wellbeing (The Fix-It Priority)</h3>
               <div className="space-y-2.5 mb-3 ml-2">
                 {[<><strong>Fund a systematic, published multi-year equipment-refresh cycle</strong> (target: no cardio/resistance asset beyond ~7 years of commercial life). The Crawley refit is the template — scale it.</>, <><strong>Tighten maintenance SLAs</strong> with transparent local reporting; &ldquo;out-of-order for months&rdquo; is the single most cited churn driver.</>, <><strong>Protect the price premium with proof.</strong> Bundle connected-health value (physiotherapy, GP, health assessments, Joint Pain Programme) into membership tiers so the premium is justified by outcomes, not brand alone.</>, <><strong>Simplify cancellation and be transparent on price rises</strong> to remove a recurring reputational irritant.</>].map((text, i) => (
-                  <div key={i} className="flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
+                  <div key={i} className="rec-item flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
                 ))}
               </div>
               <div className="trigger-box text-xs text-[#6E7682] dark:text-gray-400 border-l-2 border-[#C49628] pl-3 py-1.5 pr-8 bg-[#FDF5E6] dark:bg-[#C49628]/10 rounded-r-md mb-6"><Zap className="inline h-3 w-3 mr-1 text-[#C49628]" /><strong className="text-[#C49628]">Trigger to change course:</strong> if fitness net member growth or Trustpilot fitness sentiment deteriorates, prioritise capex reallocation from expansion to estate renewal.</div>
@@ -1117,7 +1246,7 @@ export default function ReportPage() {
               <h3 className="subsection-heading flex items-center gap-3"><span className="rec-letter-badge">C</span> Connected Health &amp; Digital/BI</h3>
               <div className="space-y-2.5 mb-3 ml-2">
                 {[<><strong>Weaponise the connected model</strong> — hospital + gym + clinic + workplace is the one thing PureGym, David Lloyd, Spire or Circle cannot each replicate. Make prevention-to-treatment referral pathways the core brand narrative.</>, <><strong>Extend interoperability</strong> beyond the Bupa booking integration; invest in member/patient data unification and BI maturity to drive retention analytics and payor-mix optimisation.</>].map((text, i) => (
-                  <div key={i} className="flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
+                  <div key={i} className="rec-item flex items-start gap-2.5"><span className="rec-number flex-shrink-0 w-5 h-5 rounded-full bg-[#0078AA] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">{i + 1}</span><p className="text-sm text-gray-800 dark:text-gray-300 leading-relaxed">{text}</p></div>
                 ))}
               </div>
 
@@ -1154,7 +1283,7 @@ export default function ReportPage() {
             {/* ══════ SOURCES ══════ */}
             <AnimatedSection id="sources" className="mb-14">
               <h2 className="section-heading"><span className="section-num-badge">08</span> Sources</h2>
-              <div className="columns-1 sm:columns-2 gap-6">
+              <div className="columns-1 sm:columns-2 gap-x-8">
                 <div className="space-y-1.5">
                   {SOURCES.map((s, i) => (
                     <div key={i} className="source-item flex items-start text-xs text-gray-700 dark:text-gray-400 leading-relaxed cursor-default">
@@ -1192,15 +1321,31 @@ export default function ReportPage() {
         </div>
       </footer>
 
-      {/* ── BACK TO TOP ── */}
+      {/* ── FAB GROUP ── */}
       {showBackToTop && (
-        <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="no-print fixed bottom-6 right-6 z-50 w-11 h-11 rounded-full bg-[#002D72] dark:bg-[#0078AA] text-white shadow-lg flex items-center justify-center hover:bg-[#001D4F] dark:hover:bg-[#005F80] transition-all hover:scale-110 active:scale-95 back-to-top-btn" aria-label="Back to top">
-          <svg className="progress-ring" width="48" height="48" viewBox="0 0 48 48">
-            <circle cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2" />
-            <circle className="progress-ring-circle" cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2" strokeDasharray={`${2 * Math.PI * 22}`} strokeDashoffset={`${2 * Math.PI * 22 * (1 - progress / 100)}`} strokeLinecap="round" />
-          </svg>
-          <ArrowUp className="h-4 w-4 relative z-10" />
-        </button>
+        <div className="fab-group no-print">
+          {/* Secondary buttons */}
+          <button className={`fab-secondary ${fabOpen ? "visible" : ""}`} style={{ transitionDelay: fabOpen ? "0.05s" : "0s" }} onClick={() => { document.getElementById("sources")?.scrollIntoView({ behavior: "smooth" }); setFabOpen(false); }} aria-label="Scroll to bottom">
+            <ArrowDown className="h-4 w-4" />
+            <span className="fab-label">Bottom</span>
+          </button>
+          <button className={`fab-secondary ${fabOpen ? "visible" : ""}`} style={{ transitionDelay: fabOpen ? "0.1s" : "0s" }} onClick={() => { setSearchOpen(true); setSearchKey((k) => k + 1); setFabOpen(false); }} aria-label="Search">
+            <Search className="h-4 w-4" />
+            <span className="fab-label">Search</span>
+          </button>
+          <button className={`fab-secondary ${fabOpen ? "visible" : ""}`} style={{ transitionDelay: fabOpen ? "0.15s" : "0s" }} onClick={() => { window.scrollTo({ top: 0, behavior: "smooth" }); setFabOpen(false); }} aria-label="Scroll to top">
+            <ArrowUp className="h-4 w-4" />
+            <span className="fab-label">Top</span>
+          </button>
+          {/* Primary button */}
+          <button onClick={toggleFab} className="fab-primary w-11 h-11 rounded-full bg-[#002D72] dark:bg-[#0078AA] text-white shadow-lg flex items-center justify-center hover:bg-[#001D4F] dark:hover:bg-[#005F80] transition-all hover:scale-110 active:scale-95" aria-label="Quick jump menu">
+            <svg className="progress-ring" width="48" height="48" viewBox="0 0 48 48">
+              <circle cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="2" />
+              <circle className="progress-ring-circle" cx="24" cy="24" r="22" fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth="2" strokeDasharray={`${2 * Math.PI * 22}`} strokeDashoffset={`${2 * Math.PI * 22 * (1 - progress / 100)}`} strokeLinecap="round" />
+            </svg>
+            <ArrowUp className={`h-4 w-4 relative z-10 transition-transform duration-300 ${fabOpen ? "rotate-180" : ""}`} />
+          </button>
+        </div>
       )}
 
       <ShareToast show={shareToast} onDone={() => setShareToast(false)} />
